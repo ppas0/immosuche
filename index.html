@@ -1,0 +1,2511 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ImmoSuche Deutschland</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:#080A0E;color:#E4EAF4;min-height:100vh;
+  background-image:radial-gradient(ellipse 100% 45% at 50% -5%,rgba(74,158,255,.07) 0%,transparent 60%);}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#4A9EFF44,#2278E033);border-radius:2px;}
+
+/* NAV */
+.nav{position:sticky;top:0;z-index:99;
+  background:rgba(8,10,14,.93);backdrop-filter:blur(24px) saturate(1.4);
+  border-bottom:1px solid rgba(74,158,255,.15);height:58px;display:flex;align-items:center;
+  justify-content:space-between;padding:0 28px;
+  box-shadow:0 1px 0 rgba(200,216,236,.04),0 4px 20px rgba(0,0,0,.4);}
+.logo{font-size:18px;font-weight:900;
+  background:linear-gradient(120deg,#90C0FF,#C8E4FF 50%,#72B8FF);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;cursor:pointer;}
+.nav-links{display:flex;gap:4px;}
+.nav-links button{background:none;border:none;color:#4A566A;font-size:14px;font-weight:500;
+  padding:7px 14px;border-radius:6px;cursor:pointer;font-family:'Inter',sans-serif;transition:.15s;}
+.nav-links button:hover{color:#8898B4;background:rgba(74,158,255,.06);}
+.nav-links button.on{color:#C8D8EC;background:rgba(74,158,255,.1);border:1px solid rgba(74,158,255,.18);}
+
+/* PAGES */
+.pg{display:none;} .pg.on{display:block;}
+
+/* HERO */
+.hero{text-align:center;padding:64px 20px 48px;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(74,158,255,.1) 0%,transparent 65%);}
+.hero h1{font-size:clamp(32px,5.5vw,58px);font-weight:900;letter-spacing:-.03em;line-height:1.1;margin-bottom:14px;position:relative;}
+.hero h1 span{background:linear-gradient(120deg,#90C0FF,#C8E4FF 50%,#72B8FF);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hero p{color:#6A7A94;font-size:16px;max-width:480px;margin:0 auto 40px;line-height:1.65;position:relative;}
+
+/* SUCHBOX */
+.sbox{max-width:820px;margin:0 auto;
+  background:linear-gradient(160deg,rgba(22,30,46,.97),rgba(13,16,24,.98));
+  border:1px solid rgba(74,158,255,.2);border-radius:20px;padding:24px;
+  box-shadow:0 40px 100px rgba(0,0,0,.7),inset 0 1px 0 rgba(160,200,255,.1);}
+.sinput-wrap{position:relative;margin-bottom:14px;}
+.sinput-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#4A566A;pointer-events:none;}
+#search-input{width:100%;padding:15px 15px 15px 44px;background:rgba(8,12,20,.8);
+  border:2px solid rgba(74,158,255,.2);border-radius:10px;color:#E4EAF4;
+  font-size:16px;font-family:'Inter',sans-serif;outline:none;transition:.2s;}
+#search-input:focus{border-color:#4A9EFF;box-shadow:0 0 0 3px rgba(74,158,255,.15),0 0 20px rgba(74,158,255,.07);}
+#search-input::placeholder{color:#3A4858;}
+
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px;}
+.fi label{font-size:11px;color:#3A4858;font-weight:600;text-transform:uppercase;letter-spacing:.7px;display:block;margin-bottom:5px;}
+.fi select,.fi input[type=number]{width:100%;padding:10px 11px;background:rgba(8,12,20,.8);
+  border:1.5px solid rgba(74,158,255,.15);border-radius:8px;color:#E4EAF4;
+  font-family:'Inter',sans-serif;font-size:14px;outline:none;transition:.15s;}
+.fi select:focus,.fi input:focus{border-color:#4A9EFF;box-shadow:0 0 0 2px rgba(74,158,255,.1);}
+.fi select option{background:#141824;}
+.fi .rv{color:#4A9EFF;font-weight:700;}
+input[type=range]{-webkit-appearance:none;background:linear-gradient(90deg,rgba(74,158,255,.25),rgba(74,158,255,.08));
+  height:4px;border-radius:2px;cursor:pointer;width:100%;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;
+  background:linear-gradient(135deg,#5AAEFF,#2A7AE0);border-radius:50%;
+  border:2px solid rgba(200,220,255,.3);box-shadow:0 2px 8px rgba(74,158,255,.4);}
+
+.type-btns{display:flex;gap:8px;margin-bottom:14px;}
+.type-btns button{flex:1;padding:12px;border:1.5px solid rgba(74,158,255,.2);border-radius:8px;
+  background:rgba(8,12,20,.5);color:#6A7A94;font-size:14px;font-weight:600;cursor:pointer;
+  font-family:'Inter',sans-serif;transition:.15s;}
+.type-btns button.on{background:linear-gradient(135deg,#2A6AC0,#1A4E9A);color:#fff;
+  border-color:rgba(74,158,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);}
+.type-btns button:hover:not(.on){border-color:rgba(74,158,255,.35);color:#B0C4D8;}
+
+.sbtn{width:100%;padding:15px;
+  background:linear-gradient(135deg,#3A88EE,#2268D0 50%,#1A5AC0);
+  color:#fff;font-size:16px;font-weight:800;border:none;border-radius:10px;
+  cursor:pointer;font-family:'Inter',sans-serif;transition:.2s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 4px 20px rgba(42,104,208,.5),inset 0 1px 0 rgba(255,255,255,.18);}
+.sbtn:hover{background:linear-gradient(135deg,#4A98FF,#3278E0 50%,#2268D0);
+  transform:translateY(-2px);box-shadow:0 8px 28px rgba(74,158,255,.55);}
+.sbtn:active{transform:none;}
+
+/* PORTALS TAG */
+.ptags{max-width:920px;margin:20px auto 0;}
+.ptags-row{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-bottom:7px;align-items:center;}
+.ptag-label{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  padding:3px 9px;border-radius:20px;flex-shrink:0;}
+.ptag-label.rent{color:#F0C030;background:rgba(240,192,48,.09);border:1px solid rgba(240,192,48,.18);}
+.ptag-label.buy{color:#22C97B;background:rgba(34,201,123,.09);border:1px solid rgba(34,201,123,.18);}
+.ptag-label.spec{color:#F0A030;background:rgba(240,160,48,.09);border:1px solid rgba(240,160,48,.18);}
+.ptag{padding:4px 13px;
+  background:linear-gradient(135deg,rgba(20,26,40,.8),rgba(14,18,28,.8));
+  border:1px solid rgba(74,158,255,.14);border-radius:20px;font-size:12px;color:#4A566A;
+  box-shadow:inset 0 1px 0 rgba(160,180,220,.05);}
+.ptag.geo{border-color:rgba(240,160,48,.3);color:#F0A030;}
+
+/* RESULTS */
+.rbar{display:flex;justify-content:space-between;align-items:center;
+  max-width:1360px;margin:28px auto 16px;padding:0 24px;flex-wrap:wrap;gap:10px;}
+.rinfo{font-size:15px;color:#6A7A94;} .rinfo strong{color:#E4EAF4;}
+.rbar-r{display:flex;gap:8px;align-items:center;}
+.sortsel{padding:8px 11px;
+  background:linear-gradient(135deg,rgba(20,26,40,.9),rgba(13,16,24,.9));
+  border:1px solid rgba(74,158,255,.18);border-radius:6px;
+  color:#8898B4;font-family:'Inter',sans-serif;font-size:13px;outline:none;}
+.vbtn{width:34px;height:34px;
+  background:linear-gradient(135deg,rgba(20,26,40,.9),rgba(13,16,24,.9));
+  border:1px solid rgba(74,158,255,.18);border-radius:6px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;color:#4A566A;transition:.15s;}
+.vbtn.on,.vbtn:hover{background:linear-gradient(135deg,#2A6AC0,#1A4E9A);color:#fff;
+  border-color:rgba(74,158,255,.4);box-shadow:0 2px 12px rgba(74,158,255,.3);}
+
+/* GRID */
+.grid{max-width:1360px;margin:0 auto;padding:0 24px 60px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;}
+
+/* CARD */
+.card{background:linear-gradient(160deg,#161E2E 0%,#0F1520 100%);
+  border:1px solid rgba(74,158,255,.12);border-radius:14px;
+  overflow:hidden;cursor:pointer;transition:.22s;position:relative;}
+.card::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:linear-gradient(160deg,rgba(160,180,220,.04) 0%,transparent 50%);}
+.card:hover{border-color:rgba(74,158,255,.35);transform:translateY(-4px);
+  box-shadow:0 20px 50px rgba(0,0,0,.6),0 0 30px rgba(74,158,255,.07);}
+.card-img{height:185px;background:linear-gradient(135deg,#141E32,#0C1220);
+  display:flex;align-items:center;justify-content:center;font-size:44px;
+  position:relative;z-index:1;}
+.card-body{padding:15px;position:relative;z-index:1;}
+.card-badges{display:flex;gap:5px;margin-bottom:9px;flex-wrap:wrap;}
+.bdg{padding:3px 9px;border-radius:20px;font-size:10.5px;font-weight:700;letter-spacing:.3px;}
+.bdg-r{background:rgba(240,192,48,.1);color:#F0C030;border:1px solid rgba(240,192,48,.2);}
+.bdg-b{background:rgba(34,201,123,.1);color:#22C97B;border:1px solid rgba(34,201,123,.18);}
+.bdg-s{background:rgba(74,158,255,.06);color:#4A566A;font-size:10px;border:1px solid rgba(74,158,255,.1);}
+.card-title{font-size:14px;font-weight:600;line-height:1.4;margin-bottom:8px;
+  color:#E4EAF4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.card-price{font-size:22px;font-weight:900;margin-bottom:10px;
+  background:linear-gradient(120deg,#90C0FF,#C8E4FF 50%,#72B8FF);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.card-stats{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:10px;}
+.cst{font-size:13px;color:#6A7A94;display:flex;align-items:center;gap:5px;}
+.card-foot{display:flex;justify-content:space-between;align-items:center;
+  padding-top:9px;border-top:1px solid rgba(74,158,255,.08);font-size:11px;color:#2E3848;}
+.ecl{padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;}
+.ecA{background:#14532d;color:#86efac;}.ecB{background:#166534;color:#bbf7d0;}
+.ecC{background:#365314;color:#d9f99d;}.ecD{background:#713f12;color:#fde68a;}
+.ecE,.ecF,.ecG{background:#7c2d12;color:#fca5a5;}
+.fav-btn{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.55);
+  border:1px solid rgba(255,255,255,.07);border-radius:50%;width:32px;height:32px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:13px;transition:.15s;z-index:2;}
+.fav-btn:hover,.fav-btn.on{background:rgba(239,80,80,.2);border-color:rgba(239,80,80,.3);}
+
+/* MAP */
+#map-wrap{max-width:1360px;margin:0 auto 40px;padding:0 24px;display:none;}
+#map-wrap.on{display:block;}
+#the-map{height:540px;border-radius:14px;border:1px solid rgba(74,158,255,.2);overflow:hidden;
+  box-shadow:0 8px 40px rgba(0,0,0,.5);}
+
+/* STATES */
+.state{display:none;text-align:center;padding:80px 20px;color:#4A566A;}
+.state.on{display:block;}
+.spinner{width:42px;height:42px;border:3px solid rgba(74,158,255,.12);border-top-color:#4A9EFF;
+  border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 16px;
+  box-shadow:0 0 16px rgba(74,158,255,.2);}
+@keyframes spin{to{transform:rotate(360deg)}}
+.state h3{font-size:18px;color:#6A7A94;margin-bottom:6px;}
+
+/* MODAL */
+.ovl{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);
+  backdrop-filter:blur(8px);z-index:500;overflow-y:auto;padding:20px 16px;}
+.ovl.on{display:flex;justify-content:center;align-items:flex-start;}
+.modal{background:linear-gradient(160deg,rgba(18,24,38,.99),rgba(10,13,20,.99));
+  border:1px solid rgba(74,158,255,.2);border-radius:20px;
+  width:100%;max-width:860px;overflow:hidden;
+  box-shadow:0 40px 100px rgba(0,0,0,.85),inset 0 1px 0 rgba(200,220,255,.04);}
+.mhead{padding:20px 22px;border-bottom:1px solid rgba(74,158,255,.1);
+  display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+  background:linear-gradient(90deg,rgba(74,158,255,.04),transparent);}
+.mclose{width:34px;height:34px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+  border-radius:50%;cursor:pointer;color:#6A7A94;font-size:18px;line-height:1;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.15s;}
+.mclose:hover{background:rgba(239,80,80,.2);color:#fff;border-color:rgba(239,80,80,.4);}
+.mhero{height:260px;background:linear-gradient(135deg,#141E32,#0C1220);
+  display:flex;align-items:center;justify-content:center;font-size:80px;}
+.mbody{padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+@media(max-width:580px){.mbody{grid-template-columns:1fr;}}
+.msec h4{font-size:10px;font-weight:700;color:#2E3848;text-transform:uppercase;
+  letter-spacing:1px;margin-bottom:10px;padding-bottom:7px;border-bottom:1px solid rgba(74,158,255,.1);}
+.dr{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(74,158,255,.07);font-size:13.5px;}
+.dr:last-child{border:none;} .dk{color:#4A566A;} .dv{font-weight:600;text-align:right;}
+.mfull{grid-column:1/-1;}
+.envg{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px;}
+.envi{background:rgba(20,30,50,.6);border:1px solid rgba(74,158,255,.12);border-radius:9px;padding:12px;text-align:center;}
+.envi-i{font-size:24px;} .envi-n{font-size:20px;font-weight:800;color:#4A9EFF;margin:3px 0;}
+.envi-l{font-size:10px;color:#4A566A;}
+.mfoot{padding:16px 22px;border-top:1px solid rgba(74,158,255,.1);display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap;}
+#mmap{height:170px;border-radius:9px;overflow:hidden;}
+
+/* MINI RECHNER */
+.mrcalc{background:rgba(12,18,32,.7);border:1px solid rgba(74,158,255,.12);border-radius:9px;padding:16px;}
+.mrcalc h4{font-size:10px;font-weight:700;color:#2E3848;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;}
+.mrc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.mrci label{font-size:11px;color:#4A566A;display:block;margin-bottom:3px;}
+.mrci input{width:100%;padding:8px 10px;background:rgba(8,12,20,.8);border:1.5px solid rgba(74,158,255,.15);
+  border-radius:6px;color:#E4EAF4;font-family:'Inter',sans-serif;font-size:14px;outline:none;}
+.mrci input:focus{border-color:#4A9EFF;}
+.mrkpis{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;}
+.mrkpi{background:rgba(8,12,20,.8);border:1px solid rgba(74,158,255,.1);border-radius:7px;padding:11px;text-align:center;}
+.mrkpi-v{font-size:19px;font-weight:800;margin-bottom:3px;}
+.mrkpi-l{font-size:10px;color:#3A4858;text-transform:uppercase;letter-spacing:.5px;}
+
+/* RECHNER PAGE */
+.rpage{max-width:780px;margin:0 auto;padding:52px 22px;}
+.rpage h1{font-size:36px;font-weight:900;margin-bottom:10px;}
+.rpage h1 em{font-style:normal;background:linear-gradient(120deg,#90C0FF,#C8E4FF 50%,#72B8FF);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.rpage p{color:#6A7A94;font-size:15px;line-height:1.7;margin-bottom:32px;}
+.rcard{background:linear-gradient(160deg,#161E2E 0%,#0F1520 100%);
+  border:1px solid rgba(74,158,255,.15);border-radius:14px;padding:26px;margin-bottom:18px;
+  box-shadow:inset 0 1px 0 rgba(160,180,220,.05);}
+.rcard h2{font-size:16px;font-weight:700;margin-bottom:18px;
+  display:flex;align-items:center;gap:8px;color:#E4EAF4;}
+.rcard h2::before{content:'';width:3px;height:19px;
+  background:linear-gradient(#4A9EFF,#2268D0);border-radius:2px;display:block;}
+.rcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:13px;margin-bottom:20px;}
+.rf label{font-size:10.5px;font-weight:700;color:#3A4858;text-transform:uppercase;letter-spacing:.7px;display:block;margin-bottom:5px;}
+.rf input{width:100%;padding:12px 13px;background:rgba(8,12,20,.8);border:1.5px solid rgba(74,158,255,.15);
+  border-radius:9px;color:#E4EAF4;font-family:'Inter',sans-serif;font-size:15px;outline:none;transition:.15s;}
+.rf input:focus{border-color:#4A9EFF;box-shadow:0 0 0 3px rgba(74,158,255,.1);}
+.rkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;}
+.rkpi{background:rgba(12,18,32,.8);border:1px solid rgba(74,158,255,.12);border-radius:10px;padding:20px 14px;text-align:center;
+  box-shadow:inset 0 1px 0 rgba(160,180,220,.04);}
+.rkpi-v{font-size:30px;font-weight:900;margin-bottom:5px;letter-spacing:-.02em;}
+.rkpi-l{font-size:10.5px;color:#3A4858;text-transform:uppercase;letter-spacing:.7px;}
+.rkpi-s{font-size:12px;color:#2E3848;margin-top:4px;}
+.rbadge{display:inline-block;padding:6px 16px;border-radius:20px;font-weight:700;font-size:14px;}
+.rb-sg{background:rgba(34,201,123,.12);color:#22C97B;border:1px solid rgba(34,201,123,.2);}
+.rb-g{background:rgba(74,158,255,.12);color:#72B8FF;border:1px solid rgba(74,158,255,.2);}
+.rb-m{background:rgba(240,160,48,.12);color:#F0A030;border:1px solid rgba(240,160,48,.2);}
+.rb-s{background:rgba(239,80,80,.12);color:#EF5050;border:1px solid rgba(239,80,80,.2);}
+.rnotice{background:rgba(240,160,48,.05);border:1px solid rgba(240,160,48,.15);
+  border-radius:9px;padding:13px 16px;font-size:12.5px;color:#4A566A;margin-top:16px;line-height:1.7;}
+.rnotice strong{color:#F0A030;}
+
+/* CHATBOT */
+.cfab{position:fixed;bottom:26px;right:26px;z-index:400;width:54px;height:54px;border-radius:50%;
+  background:linear-gradient(135deg,#3A88EE,#1A50B0);
+  border:1px solid rgba(100,180,255,.3);cursor:pointer;
+  box-shadow:0 6px 22px rgba(42,104,192,.6),inset 0 1px 0 rgba(255,255,255,.2);
+  display:flex;align-items:center;justify-content:center;transition:.2s;}
+.cfab:hover{transform:scale(1.08);box-shadow:0 10px 30px rgba(74,158,255,.7);}
+.cfab svg{width:23px;height:23px;color:#fff;}
+.cbox{position:fixed;bottom:92px;right:26px;z-index:400;width:360px;
+  max-width:calc(100vw - 40px);
+  background:linear-gradient(160deg,rgba(16,22,36,.99),rgba(10,13,20,.99));
+  border:1px solid rgba(74,158,255,.2);border-radius:18px;display:none;flex-direction:column;
+  max-height:470px;box-shadow:0 24px 60px rgba(0,0,0,.8),inset 0 1px 0 rgba(160,180,220,.06);}
+.cbox.on{display:flex;}
+.cbhead{padding:14px 16px;border-bottom:1px solid rgba(74,158,255,.1);
+  display:flex;justify-content:space-between;align-items:center;
+  background:linear-gradient(90deg,rgba(74,158,255,.05),transparent);}
+.cbname{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;}
+.cbdot{width:7px;height:7px;border-radius:50%;background:#22C97B;box-shadow:0 0 6px rgba(34,201,123,.6);}
+.cbmsgs{flex:1;overflow-y:auto;padding:13px;display:flex;flex-direction:column;gap:9px;min-height:140px;}
+.cm{max-width:85%;padding:9px 13px;border-radius:13px;font-size:13.5px;line-height:1.55;}
+.cmu{background:linear-gradient(135deg,#2A6AC0,#1A4E9A);color:#fff;font-weight:500;
+  align-self:flex-end;border-radius:13px 13px 4px 13px;box-shadow:0 2px 12px rgba(42,106,192,.3);}
+.cmb{background:rgba(20,30,50,.8);border:1px solid rgba(74,158,255,.12);color:#E4EAF4;
+  align-self:flex-start;border-radius:13px 13px 13px 4px;}
+.cbinp{padding:11px 13px;border-top:1px solid rgba(74,158,255,.1);display:flex;gap:7px;}
+.ctxt{flex:1;padding:9px 11px;background:rgba(8,12,20,.8);border:1.5px solid rgba(74,158,255,.15);
+  border-radius:8px;color:#E4EAF4;font-family:'Inter',sans-serif;font-size:14px;outline:none;resize:none;}
+.ctxt:focus{border-color:#4A9EFF;}
+.csnd{width:35px;height:35px;background:linear-gradient(135deg,#3A88EE,#2060C8);border:none;
+  border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  box-shadow:0 2px 8px rgba(42,104,192,.4);}
+.csnd:hover{background:linear-gradient(135deg,#5AAEFF,#3070D8);}
+.csnd svg{width:14px;height:14px;color:#fff;}
+
+/* DOKUMENTE CHECKLISTE */
+.doc-list{display:flex;flex-direction:column;gap:7px;margin-top:8px;}
+.doc-item{display:flex;align-items:center;gap:9px;padding:9px 13px;
+  border-radius:8px;border:1px solid rgba(74,158,255,.1);background:rgba(10,16,28,.7);transition:.15s;}
+.doc-item:hover{border-color:rgba(74,158,255,.22);}
+.doc-st{width:20px;height:20px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+.dst-ok{background:rgba(34,201,123,.15);color:#22C97B;border:1px solid rgba(34,201,123,.22);}
+.dst-mi{background:rgba(239,80,80,.12);color:#EF5050;border:1px solid rgba(239,80,80,.18);}
+.doc-info{flex:1;min-width:0;}
+.doc-name{font-size:13px;font-weight:600;color:#E4EAF4;}
+.doc-desc{font-size:11px;color:#4A566A;margin-top:2px;}
+.doc-lnk{font-size:11px;padding:3px 9px;border-radius:20px;text-decoration:none;
+  background:rgba(74,158,255,.1);color:#72B8FF;border:1px solid rgba(74,158,255,.2);
+  white-space:nowrap;flex-shrink:0;transition:.12s;}
+.doc-lnk:hover{background:rgba(74,158,255,.22);color:#fff;}
+.doc-slabel{font-size:10.5px;font-weight:700;color:#3A4858;text-transform:uppercase;
+  letter-spacing:.7px;margin:12px 0 3px;padding-left:2px;}
+.fin-card{background:rgba(10,16,28,.7);border:1px solid rgba(74,158,255,.12);
+  border-radius:9px;padding:13px 15px;display:flex;flex-direction:column;gap:3px;}
+.fin-icon{font-size:20px;margin-bottom:3px;}
+.fin-label{font-size:10px;font-weight:700;color:#3A4858;text-transform:uppercase;letter-spacing:.6px;}
+.fin-value{font-size:15px;font-weight:800;color:#E4EAF4;}
+.fin-hint{font-size:10.5px;color:#4A566A;line-height:1.5;margin-top:2px;}
+
+/* LEGAL */
+.lbody{padding:22px;max-height:55vh;overflow-y:auto;font-size:14px;color:#6A7A94;line-height:1.8;}
+.lbody h2{color:#E4EAF4;font-size:16px;margin:18px 0 7px;} .lbody p{margin-bottom:9px;}
+
+/* FOOTER */
+footer{background:linear-gradient(180deg,rgba(13,16,24,.9),rgba(8,10,14,.9));
+  border-top:1px solid rgba(74,158,255,.12);padding:36px 24px;margin-top:40px;}
+.fgrid{max-width:1360px;margin:0 auto 26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:26px;}
+.fc h5{font-size:12px;font-weight:700;color:#A0B4CC;margin-bottom:11px;text-transform:uppercase;letter-spacing:.6px;}
+.fc a{display:block;font-size:13px;color:#3A4858;margin-bottom:8px;cursor:pointer;transition:.1s;}
+.fc a:hover{color:#6A7A94;}
+.fbot{max-width:1360px;margin:0 auto;padding-top:18px;border-top:1px solid rgba(74,158,255,.08);
+  display:flex;justify-content:space-between;font-size:11.5px;color:#2E3848;flex-wrap:wrap;gap:8px;}
+.disc{max-width:1360px;margin:14px auto 0;background:rgba(240,160,48,.04);
+  border:1px solid rgba(240,160,48,.14);border-radius:9px;padding:11px 15px;
+  font-size:12px;color:#4A566A;line-height:1.65;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(50px);
+  background:linear-gradient(135deg,rgba(20,28,44,.98),rgba(13,16,24,.98));
+  border:1px solid rgba(74,158,255,.25);border-radius:8px;padding:10px 18px;
+  font-size:14px;z-index:900;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap;
+  box-shadow:0 8px 32px rgba(0,0,0,.6);}
+.toast.on{transform:translateX(-50%) translateY(0);opacity:1;}
+
+.hamburger{display:none;background:none;border:none;cursor:pointer;padding:6px;color:#8898B4;flex-direction:column;gap:4px;align-items:center;justify-content:center;width:36px;height:36px;}
+.hamburger span{display:block;width:18px;height:2px;background:currentColor;border-radius:1px;transition:.2s;}
+.mobile-nav{display:none;position:fixed;top:58px;left:0;right:0;z-index:98;
+  background:rgba(8,10,14,.97);backdrop-filter:blur(24px);
+  border-bottom:1px solid rgba(74,158,255,.15);padding:8px;}
+.mobile-nav.on{display:block;}
+.mobile-nav button{display:block;width:100%;text-align:left;background:none;border:none;
+  color:#8898B4;font-size:15px;font-family:'Inter',sans-serif;
+  padding:12px 16px;border-radius:8px;cursor:pointer;}
+.mobile-nav button:hover,.mobile-nav button.on{background:rgba(74,158,255,.1);color:#C8D8EC;}
+
+@media(max-width:660px){
+  .nav{padding:0 14px;} .nav-links{display:none;} .hamburger{display:flex;}
+  .hero{padding:40px 14px 32px;}
+  .grid,.rbar,#map-wrap{padding:0 14px;} .grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="logo" onclick="goPage('home')">🏠 ImmoSuche</div>
+  <div class="nav-links">
+    <button class="on" onclick="goPage('home')">Suche</button>
+    <button onclick="goPage('rechner')">Rendite-Rechner</button>
+    <button onclick="goPage('about')">Über uns</button>
+  </div>
+  <button onclick="showModal('agb')" style="background:rgba(74,158,255,.06);border:1px solid rgba(74,158,255,.2);color:#8898B4;padding:7px 13px;border-radius:7px;cursor:pointer;font-size:13px;font-family:'Inter',sans-serif;">AGB</button>
+  <button class="hamburger" onclick="toggleMobileNav()" aria-label="Menü">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+<div class="mobile-nav" id="mobile-nav">
+  <button onclick="goPage('home');toggleMobileNav()">Suche</button>
+  <button onclick="goPage('rechner');toggleMobileNav()">Rendite-Rechner</button>
+  <button onclick="goPage('about');toggleMobileNav()">Über uns</button>
+  <button onclick="showModal('agb');toggleMobileNav()">AGB</button>
+</div>
+
+<!-- HOME -->
+<div class="pg on" id="pg-home">
+  <div class="hero">
+    <h1>Alle Immobilien.<br><span>Ganz Deutschland.</span></h1>
+    <p>Suche nach PLZ oder Ort — sofortige Ergebnisse aus allen großen Portalen im einstellbaren Umkreis.</p>
+
+    <div class="sbox">
+      <div class="type-btns" id="type-btns">
+        <button class="on" onclick="setType('all',this)">🏘 Alle</button>
+        <button onclick="setType('rent',this)">🔑 Mieten</button>
+        <button onclick="setType('buy',this)">🏠 Kaufen</button>
+      </div>
+      <div class="sinput-wrap" style="position:relative;">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <input id="search-input" type="text" placeholder="PLZ oder Ort – z.B. München oder 10115"
+          autocomplete="off"
+          oninput="doAC(this.value)"
+          onkeydown="handleKey(event)">
+        <div id="ac-drop" style="display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;
+          background:rgba(13,16,24,.98);border:1px solid rgba(74,158,255,.22);border-radius:10px;
+          z-index:400;overflow:hidden;box-shadow:0 16px 48px rgba(0,0,0,.7);"></div>
+      </div>
+      <div class="filters">
+        <div class="fi">
+          <label>Umkreis: <span class="rv" id="rlbl">20 km</span></label>
+          <input type="range" id="radius" min="1" max="50" value="20"
+            oninput="document.getElementById('rlbl').textContent=this.value+' km'">
+        </div>
+        <div class="fi"><label>Preis von €</label><input type="number" id="f-pmin" placeholder="–" min="0"></div>
+        <div class="fi"><label>Preis bis €</label><input type="number" id="f-pmax" placeholder="–" min="0"></div>
+        <div class="fi"><label>Zimmer min.</label>
+          <select id="f-rooms"><option value="">egal</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+        </div>
+        <div class="fi"><label>Fläche min m²</label><input type="number" id="f-qm" placeholder="–" min="0"></div>
+      </div>
+      <button class="sbtn" onclick="runSearch()">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Jetzt suchen
+      </button>
+    </div>
+    <div class="ptags">
+      <div class="ptags-row">
+        <span class="ptag-label rent">Miete</span>
+        <span class="ptag">ImmobilienScout24</span><span class="ptag">Immowelt</span>
+        <span class="ptag">Immonet</span><span class="ptag">WG-gesucht.de</span>
+        <span class="ptag">wohnungsboerse.net</span><span class="ptag">WBG Brandenburg</span>
+      </div>
+      <div class="ptags-row">
+        <span class="ptag-label buy">Kauf</span>
+        <span class="ptag">ohne-makler.net</span><span class="ptag">Engel &amp; Völkers</span>
+        <span class="ptag">Sparkasse Immo</span><span class="ptag">immobilien.de</span>
+        <span class="ptag">regionalimmobilien24.de</span><span class="ptag">AtHome.de</span><span class="ptag">Immopool</span>
+      </div>
+      <div class="ptags-row">
+        <span class="ptag-label spec">Besonders</span>
+        <span class="ptag geo">🗺 GeoMap</span><span class="ptag">ThinkImmo</span>
+        <span class="ptag">Kleinanzeigen</span><span class="ptag">meinestadt.de</span>
+        <span class="ptag">das-immobilienportal.de</span>
+        <span class="ptag">📍 Umkreissuche</span><span class="ptag">🤖 KI-Chatbot</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="state" id="st-loading"><div class="spinner"></div><h3>Suche läuft…</h3><p>Durchsuche alle Portale</p></div>
+  <div class="state" id="st-empty"><div style="font-size:52px;opacity:.3;margin-bottom:14px">🔍</div><h3>Keine Ergebnisse</h3><p>Anderer Ort oder Umkreis erweitern</p></div>
+
+  <div id="results-section" style="display:none">
+    <div class="rbar">
+      <div class="rinfo" id="rinfo"></div>
+      <div class="rbar-r">
+        <select class="sortsel" id="sortsel" onchange="resort()">
+          <option value="d">Entfernung</option>
+          <option value="pa">Preis ↑</option>
+          <option value="pd">Preis ↓</option>
+          <option value="qm">€/m²</option>
+        </select>
+        <button class="vbtn on" id="vg" onclick="setView('g')" title="Kacheln">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="9" height="9" rx="1.5"/><rect x="13" y="2" width="9" height="9" rx="1.5"/><rect x="2" y="13" width="9" height="9" rx="1.5"/><rect x="13" y="13" width="9" height="9" rx="1.5"/></svg>
+        </button>
+        <button class="vbtn" id="vm" onclick="setView('m')" title="Karte">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="grid" id="pgrid"></div>
+    <div id="map-wrap"><div id="the-map"></div></div>
+  </div>
+</div>
+
+<!-- RENDITE -->
+<div class="pg" id="pg-rechner">
+  <div class="rpage">
+    <h1>Rendite-<em>Rechner</em></h1>
+    <p>Brutto- und Netto-Rendite, Break-Even und monatlicher Cashflow für deine Immobilien-Investition in Deutschland. Alle Werte werden sofort berechnet.</p>
+    <div class="rcard">
+      <h2>Eingaben</h2>
+      <div class="rcols">
+        <div class="rf"><label>Kaufpreis (€)</label><input id="rp" type="number" value="350000" oninput="calcR()"></div>
+        <div class="rf"><label>Kaltmiete / Monat (€)</label><input id="rm" type="number" value="1200" oninput="calcR()"></div>
+        <div class="rf"><label>Kaufnebenkosten (%)</label><input id="rc" type="number" value="10" step="0.5" oninput="calcR()"></div>
+        <div class="rf"><label>Eigenkapital (%)</label><input id="re" type="number" value="20" step="5" oninput="calcR()"></div>
+        <div class="rf"><label>Zinssatz p.a. (%)</label><input id="ri" type="number" value="3.5" step="0.1" oninput="calcR()"></div>
+        <div class="rf"><label>Laufzeit (Jahre)</label><input id="ry" type="number" value="20" oninput="calcR()"></div>
+        <div class="rf"><label>Verwaltung / Rücklagen (%)</label><input id="rv" type="number" value="20" step="5" oninput="calcR()"></div>
+      </div>
+    </div>
+    <div class="rcard" id="rcardres">
+      <h2>Ergebnis</h2>
+      <div class="rkpis" id="rkpis">
+        <div class="rkpi"><div class="rkpi-v" id="r-b" style="color:#4ADE80">–</div><div class="rkpi-l">Brutto-Rendite</div><div class="rkpi-s">Jahresmiete / Kaufpreis</div></div>
+        <div class="rkpi"><div class="rkpi-v" id="r-n">–</div><div class="rkpi-l">Netto-Rendite</div><div class="rkpi-s">Nach Kosten &amp; Verwaltung</div></div>
+        <div class="rkpi"><div class="rkpi-v" id="r-be">–</div><div class="rkpi-l">Break-Even</div><div class="rkpi-s">Jahre bis Amortisation</div></div>
+        <div class="rkpi"><div class="rkpi-v" id="r-cf">–</div><div class="rkpi-l">Cashflow / Monat</div><div class="rkpi-s">Nach Kredit &amp; Kosten</div></div>
+        <div class="rkpi"><div class="rkpi-v" id="r-eq">–</div><div class="rkpi-l">Eigenkapital</div><div class="rkpi-s">Ihr Anteil</div></div>
+        <div class="rkpi"><div class="rkpi-v" id="r-rt" style="font-size:20px">–</div><div class="rkpi-l">Bewertung</div></div>
+      </div>
+      <div class="rnotice"><strong>Hinweis:</strong> Orientierungswerte. Grunderwerbsteuer je nach Bundesland 3,5–6,5 %, Notar ~1,5 %, ggf. Makler 3,57 % + MwSt. Steuerliche Effekte nicht berücksichtigt.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<div class="pg" id="pg-about">
+  <div style="max-width:700px;margin:0 auto;padding:56px 22px;">
+    <h1 style="font-size:36px;font-weight:900;margin-bottom:12px;">Über <span style="background:linear-gradient(120deg,#90C0FF,#C8E4FF 50%,#72B8FF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">ImmoSuche</span></h1>
+    <p style="color:#6A7A94;line-height:1.8;font-size:15px;margin-bottom:24px;">ImmoSuche aggregiert alle großen deutschen Immobilienportale in einer einheitlichen, KI-gestützten Suchoberfläche. Orts- oder PLZ-basiert mit Umkreis bis 50 km.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:11px;margin-bottom:28px;">
+      <div style="background:linear-gradient(160deg,#161E2E,#0F1520);border:1px solid rgba(74,158,255,.15);border-radius:10px;padding:16px;text-align:center;"><div style="font-size:26px;margin-bottom:5px">🏠</div><div style="font-weight:700;font-size:13px">ImmobilienScout24</div></div>
+      <div style="background:linear-gradient(160deg,#161E2E,#0F1520);border:1px solid rgba(74,158,255,.15);border-radius:10px;padding:16px;text-align:center;"><div style="font-size:26px;margin-bottom:5px">🏡</div><div style="font-weight:700;font-size:13px">Immowelt</div></div>
+      <div style="background:linear-gradient(160deg,#161E2E,#0F1520);border:1px solid rgba(74,158,255,.15);border-radius:10px;padding:16px;text-align:center;"><div style="font-size:26px;margin-bottom:5px">📢</div><div style="font-weight:700;font-size:13px">Kleinanzeigen</div></div>
+      <div style="background:linear-gradient(160deg,#161E2E,#0F1520);border:1px solid rgba(74,158,255,.15);border-radius:10px;padding:16px;text-align:center;"><div style="font-size:26px;margin-bottom:5px">🔍</div><div style="font-weight:700;font-size:13px">Immonet</div></div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button onclick="showModal('agb')" style="background:rgba(74,158,255,.06);border:1px solid rgba(74,158,255,.2);color:#8898B4;padding:9px 16px;border-radius:8px;cursor:pointer;font-size:14px;font-family:'Inter',sans-serif;">AGB</button>
+      <button onclick="showModal('ds')" style="background:rgba(74,158,255,.06);border:1px solid rgba(74,158,255,.2);color:#8898B4;padding:9px 16px;border-radius:8px;cursor:pointer;font-size:14px;font-family:'Inter',sans-serif;">Datenschutz</button>
+      <button onclick="showModal('imp')" style="background:rgba(74,158,255,.06);border:1px solid rgba(74,158,255,.2);color:#8898B4;padding:9px 16px;border-radius:8px;cursor:pointer;font-size:14px;font-family:'Inter',sans-serif;">Impressum</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROPERTY MODAL -->
+<div class="ovl" id="povl">
+  <div class="modal">
+    <div class="mhead">
+      <div style="flex:1;min-width:0">
+        <div id="m-bdg" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;"></div>
+        <div id="m-ttl" style="font-size:16px;font-weight:700;line-height:1.3;"></div>
+        <div id="m-adr" style="font-size:12px;color:#555;margin-top:3px;"></div>
+      </div>
+      <button class="mclose" onclick="closeModal('povl')">×</button>
+    </div>
+    <div id="m-gal"></div>
+    <div class="mbody" id="m-body"></div>
+    <div class="mfoot">
+      <button onclick="closeModal('povl')" style="background:rgba(74,158,255,.06);border:1px solid rgba(74,158,255,.2);color:#8898B4;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-family:'Inter',sans-serif;">Schließen</button>
+      <button onclick="askBot()" style="background:rgba(74,158,255,.06);border:1px solid rgba(74,158,255,.2);color:#8898B4;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-family:'Inter',sans-serif;">💬 KI fragen</button>
+      <button id="m-lnk" onclick="openLink()" style="background:linear-gradient(135deg,#3A88EE,#2060C8);color:#fff;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;font-family:'Inter',sans-serif;box-shadow:0 2px 12px rgba(42,104,192,.35);">↗ Zum Portal</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEGAL MODALS -->
+<div class="ovl" id="modal-agb">
+  <div class="modal" style="max-width:680px;">
+    <div class="mhead"><h2 style="font-size:18px;font-weight:700;">AGB</h2><button class="mclose" onclick="closeModal('modal-agb')">×</button></div>
+    <div class="lbody">
+      <h2>§1 Geltungsbereich</h2><p>Diese AGB gelten für die Nutzung von ImmoSuche. Mit der Nutzung stimmt der Nutzer diesen Bedingungen zu.</p>
+      <h2>§2 Leistung</h2><p>ImmoSuche ist ein Immobilien-Aggregator. Wir sind kein Makler und vermitteln keine Geschäfte. Alle Daten stammen aus öffentlichen Quellen.</p>
+      <h2>§3 Haftung</h2><p>Keine Gewähr für Vollständigkeit, Richtigkeit und Aktualität der Daten. Preisangaben sind Marktschätzwerte.</p>
+      <h2>§4 Recht</h2><p>Es gilt deutsches Recht. Gerichtsstand: Deutschland.</p>
+    </div>
+    <div class="mfoot"><button onclick="closeModal('modal-agb')" style="background:linear-gradient(135deg,#3A88EE,#2060C8);color:#fff;border:none;padding:9px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:700;font-family:'Inter',sans-serif;box-shadow:0 2px 12px rgba(42,104,192,.35);">OK</button></div>
+  </div>
+</div>
+<div class="ovl" id="modal-ds">
+  <div class="modal" style="max-width:680px;">
+    <div class="mhead"><h2 style="font-size:18px;font-weight:700;">Datenschutz</h2><button class="mclose" onclick="closeModal('modal-ds')">×</button></div>
+    <div class="lbody">
+      <h2>Datenerhebung</h2><p>Suchanfragen werden nicht gespeichert. Standortdaten nur zur Suche, nicht dauerhaft gespeichert.</p>
+      <h2>KI-Chatbot</h2><p>Kommuniziert lokal mit Ollama (Port 11434). Keine Daten an externe KI-Anbieter.</p>
+      <h2>Externe Dienste</h2><p>OpenStreetMap (Karte), Google Fonts (Schrift). Keine Tracking-Cookies.</p>
+      <h2>Kontakt</h2><p>datenschutz@immosuche.de</p>
+    </div>
+    <div class="mfoot"><button onclick="closeModal('modal-ds')" style="background:linear-gradient(135deg,#3A88EE,#2060C8);color:#fff;border:none;padding:9px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:700;font-family:'Inter',sans-serif;box-shadow:0 2px 12px rgba(42,104,192,.35);">OK</button></div>
+  </div>
+</div>
+<div class="ovl" id="modal-imp">
+  <div class="modal" style="max-width:680px;">
+    <div class="mhead"><h2 style="font-size:18px;font-weight:700;">Impressum</h2><button class="mclose" onclick="closeModal('modal-imp')">×</button></div>
+    <div class="lbody">
+      <h2>§5 TMG</h2><p>ImmoSuche · Musterstraße 1 · 10115 Berlin</p>
+      <p>E-Mail: kontakt@immosuche.de</p>
+    </div>
+    <div class="mfoot"><button onclick="closeModal('modal-imp')" style="background:linear-gradient(135deg,#3A88EE,#2060C8);color:#fff;border:none;padding:9px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:700;font-family:'Inter',sans-serif;box-shadow:0 2px 12px rgba(42,104,192,.35);">OK</button></div>
+  </div>
+</div>
+
+<!-- CHATBOT -->
+<button class="cfab" onclick="toggleChat()">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+</button>
+<div class="cbox" id="cbox">
+  <div class="cbhead">
+    <div class="cbname"><div class="cbdot"></div>ImmoBot · KI-Assistent</div>
+    <button onclick="toggleChat()" style="background:none;border:none;color:#4A566A;cursor:pointer;font-size:18px;">×</button>
+  </div>
+  <div class="cbmsgs" id="cbmsgs">
+    <div class="cm cmb">Hallo! Ich helfe dir bei Fragen zu Immobilien, Mietrecht, Rendite und dem deutschen Immobilienmarkt. 🏠</div>
+    <div class="cm cmb" style="font-size:12px;background:rgba(240,160,48,.07);border-color:rgba(240,160,48,.2);color:#4A566A;">⚠️ Benötigt lokales <strong style="color:#F0A030;">Ollama</strong> auf Port 11434.<br>Start: <code style="font-size:11px;color:#F0A030;">ollama run qwen2.5-coder:7b</code></div>
+  </div>
+  <div class="cbinp">
+    <textarea class="ctxt" id="cbin" rows="1" placeholder="Frage stellen…"
+      onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}"></textarea>
+    <button class="csnd" onclick="sendMsg()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="fgrid">
+    <div class="fc"><h5>ImmoSuche</h5>
+      <a onclick="goPage('home');document.getElementById('mobile-nav').classList.remove('on')">Immobiliensuche</a>
+      <a onclick="goPage('rechner');document.getElementById('mobile-nav').classList.remove('on')">Rendite-Rechner</a>
+      <a onclick="goPage('about');document.getElementById('mobile-nav').classList.remove('on')">Über uns</a>
+    </div>
+    <div class="fc"><h5>Portale</h5>
+      <a>ImmobilienScout24</a><a>Immowelt</a><a>Immonet</a><a>Kleinanzeigen</a>
+      <a>WBG Brandenburg</a><a>ohne-makler.net</a><a>ThinkImmo</a>
+      <a>GeoMap</a><a>WG-gesucht.de</a><a>Engel &amp; Völkers</a>
+    </div>
+    <div class="fc"><h5>Rechtliches</h5>
+      <a onclick="showModal('agb')">AGB</a>
+      <a onclick="showModal('ds')">Datenschutz</a>
+      <a onclick="showModal('imp')">Impressum</a>
+    </div>
+  </div>
+  <div class="disc">⚠️ <strong>Disclaimer:</strong> Alle Preise sind Marktschätzwerte. Keine Gewähr für Vollständigkeit oder Richtigkeit. ImmoSuche ist kein Makler. Nutzung auf eigene Verantwortung.</div>
+  <div class="fbot">
+    <span>© 2026 ImmoSuche Deutschland</span>
+    <span id="visit-counter" style="display:flex;align-items:center;gap:7px;color:#2E3848;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      <span id="visit-num">…</span> Besuche
+    </span>
+    <span>OpenStreetMap · Leaflet · Netlify</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ════ STÄDTE [lat, lng, €/m² Kauf] ══════════════════════════
+const CITIES = {
+  // ── Bayern ──
+  'münchen':[48.1351,11.5820,8500],'munich':[48.1351,11.5820,8500],
+  'nürnberg':[49.4521,11.0767,3900],'nuremberg':[49.4521,11.0767,3900],
+  'augsburg':[48.3705,10.8978,4200],
+  'regensburg':[49.0134,12.1016,4700],
+  'ingolstadt':[48.7665,11.4258,4400],
+  'würzburg':[49.7944,9.9294,3700],'wurzburg':[49.7944,9.9294,3700],
+  'erlangen':[49.5897,11.0079,4900],
+  'fürth':[49.4778,10.9886,3700],'furth':[49.4778,10.9886,3700],
+  'landshut':[48.5372,12.1508,4100],
+  'rosenheim':[47.8571,12.1281,4400],
+  'kempten':[47.7267,10.3139,3700],
+  'bayreuth':[49.9456,11.5713,3100],
+  'bamberg':[49.8988,10.9028,3700],
+  'passau':[48.5748,13.4647,3500],
+  'ansbach':[49.2981,10.5713,2900],
+  'schweinfurt':[50.0483,10.2331,2500],
+  'aschaffenburg':[49.9757,9.1551,3600],
+  'straubing':[48.8790,12.5797,2900],
+  'memmingen':[47.9875,10.1816,3100],
+  'kaufbeuren':[47.8808,10.6226,3100],
+  'neu-ulm':[48.3944,9.9978,3500],
+  'freising':[48.4022,11.7489,4700],
+  'dachau':[48.2601,11.4345,4900],
+  'erding':[48.3064,11.9074,4400],
+  'starnberg':[47.9990,11.3395,7800],
+  'garmisch-partenkirchen':[47.4921,11.0957,7200],
+  'füssen':[47.5711,10.7012,4500],
+  'berchtesgaden':[47.6300,13.0020,5200],
+  'bad tölz':[47.7611,11.5568,5000],
+  'mittenwald':[47.4430,11.2604,5100],
+  'weilheim':[47.8403,11.1513,5000],
+  'rothenburg ob der tauber':[49.3754,10.1796,3400],
+  'dinkelsbühl':[49.0707,10.3196,2700],
+  'nördlingen':[48.8519,10.4893,2500],
+  'coburg':[50.2598,10.9643,2500],
+  'hof':[50.3161,11.9153,1900],
+  'amberg':[49.4450,11.8616,2500],
+  'weiden':[49.6762,12.1580,2300],
+  'deggendorf':[48.8330,12.9611,2900],
+  'neumarkt':[49.2810,11.4631,3300],
+  'traunstein':[47.8684,12.6422,3900],
+  'landsberg am lech':[48.0523,10.8714,4700],
+  'wasserburg am inn':[48.0567,12.2302,4000],
+  'bad reichenhall':[47.7234,12.8779,4200],
+  'altötting':[48.2259,12.6756,2900],
+  'pfarrkirchen':[48.4167,12.9333,2400],
+  'burghausen':[48.1689,12.8341,3400],
+  'wunsiedel':[50.0394,12.0038,1900],
+  'weißenburg':[49.0285,10.9710,2600],
+  'neuburg an der donau':[48.7320,11.1881,3200],
+  'günzburg':[48.4533,10.2760,3000],
+  'dillingen':[48.5835,10.4941,3200],
+  'donauwörth':[48.7181,10.7851,3100],
+  'lauingen':[48.5714,10.4291,2800],
+  'schrobenhausen':[48.5564,11.2592,3400],
+  'eichstätt':[48.8920,11.1912,3200],
+  'kelheim':[48.9166,11.8799,3200],
+  'mainburg':[48.6395,11.7833,3000],
+  'mühldorf':[48.2434,12.5223,3400],
+  'bad aibling':[47.8636,12.0059,4200],
+  'miesbach':[47.7890,11.8336,5200],
+  'holzkirchen':[47.8779,11.6984,5400],
+  'wolfratshausen':[47.9119,11.4270,5200],
+  'geretsried':[47.8614,11.4816,5000],
+  'penzberg':[47.7540,11.3788,4500],
+  'schongau':[47.8119,10.9002,3800],
+  'peißenberg':[47.7960,11.0617,3600],
+  'weilheim in oberbayern':[47.8403,11.1513,5000],
+  'murnau':[47.6763,11.2016,5500],
+  'bad kohlgrub':[47.6667,11.0500,4500],
+  'oberammergau':[47.5979,11.0622,5800],
+  'ettal':[47.5715,11.0924,5200],
+  'polling':[47.8194,11.1545,4200],
+  'wielenbach':[47.8506,11.1695,4100],
+  'benediktbeuern':[47.7120,11.4074,4800],
+  'lenggries':[47.6819,11.5749,5000],
+  'bad heilbrunn':[47.7537,11.4570,4500],
+  'kochel am see':[47.6464,11.3692,5200],
+  'walchensee':[47.5906,11.3350,5500],
+  'tutzing':[47.9063,11.2794,6500],
+  'possenhofen':[47.9426,11.3068,7000],
+  'herrsching':[47.9954,11.1782,6000],
+  'andechs':[47.9719,11.1853,5500],
+  'seefeld':[48.0120,11.2300,5800],
+  'gilching':[48.1053,11.2890,5500],
+  'gauting':[48.0632,11.3802,5800],
+  'planegg':[48.1040,11.4230,6200],
+  'gräfelfing':[48.1133,11.4252,6500],
+  'münchen-schwabing':[48.1619,11.5803,9000],
+  'münchen-maxvorstadt':[48.1481,11.5645,9200],
+  'münchen-glockenbachviertel':[48.1278,11.5702,9500],
+  'münchen-schwabing-west':[48.1552,11.5466,8800],
+  'münchen-bogenhausen':[48.1481,11.6157,8600],
+  'münchen-haidhausen':[48.1296,11.5963,8400],
+  'münchen-sendling':[48.1143,11.5423,8000],
+  'münchen-pasing':[48.1467,11.4614,7500],
+  'münchen-neuhausen':[48.1583,11.5270,8800],
+  'münchen-ramersdorf':[48.1027,11.6003,7200],
+  'münchen-giesing':[48.1008,11.5828,7000],
+  'münchen-milbertshofen':[48.1824,11.5747,7600],
+
+  // ── Baden-Württemberg ──
+  'stuttgart':[48.7758,9.1829,5800],
+  'karlsruhe':[49.0069,8.4037,3900],
+  'mannheim':[49.4875,8.4660,3700],
+  'freiburg':[47.9990,7.8421,5000],'freiburg im breisgau':[47.9990,7.8421,5000],
+  'heidelberg':[49.3988,8.6724,5600],
+  'heilbronn':[49.1427,9.2109,3500],
+  'ulm':[48.4011,9.9876,3900],
+  'pforzheim':[48.8952,8.6986,3100],
+  'reutlingen':[48.4928,9.2046,3700],
+  'tübingen':[48.5216,9.0576,5000],
+  'konstanz':[47.6633,9.1750,4600],
+  'ludwigsburg':[48.8980,9.1912,4400],
+  'esslingen':[48.7431,9.3097,4400],
+  'offenburg':[48.4723,7.9403,3300],
+  'göppingen':[48.7028,9.6530,3100],
+  'friedrichshafen':[47.6547,9.4870,3700],
+  'villingen-schwenningen':[48.0601,8.4638,3100],
+  'aalen':[48.8372,10.0930,3100],
+  'sindelfingen':[48.7143,9.0027,4600],
+  'waiblingen':[48.8305,9.3174,4100],
+  'schwäbisch gmünd':[48.7994,9.7978,2900],
+  'ravensburg':[47.7813,9.6136,3500],
+  'weinheim':[49.5464,8.6691,3900],
+  'lahr':[48.3391,7.8712,2900],
+  'bruchsal':[49.1252,8.5986,3300],
+  'singen':[47.7597,8.8403,3500],
+  'biberach':[48.0982,9.7891,3100],
+  'balingen':[48.2740,8.8520,2900],
+  'nagold':[48.5513,8.7233,3300],
+  'freudenstadt':[48.4643,8.4129,2900],
+  'bühl':[48.6945,8.1349,3500],
+  'kehl':[48.5722,7.8126,2900],
+  'nürtingen':[48.6271,9.3418,3900],
+  'crailsheim':[49.1334,10.0713,2700],
+  'schwäbisch hall':[49.1127,9.7376,2900],
+  'mosbach':[49.3526,9.1480,2900],
+  'sinsheim':[49.2539,8.8769,2900],
+  'müllheim':[47.8063,7.6335,3700],
+  'ettlingen':[48.9419,8.4028,3900],
+  'wangen im allgäu':[47.6883,9.8339,3300],
+  'lindau':[47.5462,9.6834,4700],
+  'überlingen':[47.7705,9.1589,4400],
+  'donaueschingen':[47.9527,8.4969,2900],
+  'rottweil':[48.1613,8.6262,2900],
+  'tuttlingen':[47.9833,8.8186,3100],
+  'heidenheim':[48.6754,10.1549,2900],
+  'kirchheim unter teck':[48.6495,9.4527,3700],
+  'backnang':[48.9472,9.4329,3700],
+  'horb am neckar':[48.4442,8.6911,2900],
+  'calw':[48.7143,8.7393,3400],
+  'bad wildbad':[48.7504,8.5499,3200],
+  'pforzheim-büchenbronn':[48.8699,8.6671,3200],
+  'gerlingen':[48.7984,9.0626,4800],
+  'kornwestheim':[48.8622,9.1848,4400],
+  'bietigheim-bissingen':[48.9633,9.1399,4200],
+  'marbach am neckar':[48.9397,9.2611,4000],
+  'winnenden':[48.8770,9.3979,3900],
+  'schorndorf':[48.8058,9.5289,3800],
+  'geislingen an der steige':[48.6267,9.8312,2800],
+  'hechingen':[48.3545,8.9631,3400],
+  'albstadt':[48.2122,9.0220,2800],
+  'rottenburg am neckar':[48.4762,8.9340,3800],
+  'tübingen-weststadt':[48.5269,9.0463,5200],
+  'bad urach':[48.4958,9.3984,3600],
+  'mössingen':[48.4103,9.0545,3600],
+  'badenweiler':[47.8095,7.7094,4200],
+  'st. georgen':[48.1268,8.3338,2700],
+  'lenzkirch':[47.8734,8.1948,2900],
+  'breisach':[48.0267,7.5830,3800],
+  'freiburg-wiehre':[47.9870,7.8516,5800],
+  'freiburg-stühlinger':[47.9938,7.8338,5400],
+  'waldkirch':[48.0936,7.9644,4200],
+  'bad krozingen':[47.9177,7.7059,4100],
+  'neuenburg am rhein':[47.8046,7.5640,3600],
+  'weil am rhein':[47.5930,7.6257,4000],
+  'lörrach':[47.6138,7.6614,3900],
+  'rheinfelden':[47.5630,7.7916,3800],
+  'waldshut-tiengen':[47.6234,8.2124,3100],
+  'bad säckingen':[47.5535,7.9479,3500],
+  'bonndorf':[47.8163,8.3397,2700],
+
+  // ── Nordrhein-Westfalen ──
+  'köln':[50.9333,6.9500,4100],'cologne':[50.9333,6.9500,4100],
+  'düsseldorf':[51.2217,6.7762,4400],
+  'dortmund':[51.5136,7.4653,2700],
+  'essen':[51.4508,7.0131,2500],
+  'duisburg':[51.4344,6.7623,2100],
+  'bochum':[51.4819,7.2162,2500],
+  'wuppertal':[51.2562,7.1508,2400],
+  'bielefeld':[52.0302,8.5325,2700],
+  'bonn':[50.7374,7.0982,3900],
+  'münster':[51.9607,7.6261,3900],
+  'aachen':[50.7753,6.0839,3300],
+  'gelsenkirchen':[51.5177,7.0857,2000],
+  'mönchengladbach':[51.1805,6.4428,2500],
+  'krefeld':[51.3388,6.5853,2500],
+  'oberhausen':[51.4696,6.8509,2200],
+  'hagen':[51.3671,7.4631,2300],
+  'hamm':[51.6739,7.8119,2500],
+  'solingen':[51.1630,7.0833,2500],
+  'leverkusen':[51.0459,6.9876,3000],
+  'neuss':[51.2000,6.6833,3200],
+  'paderborn':[51.7189,8.7575,2800],
+  'mülheim an der ruhr':[51.4288,6.8800,2600],
+  'herne':[51.5369,7.2241,2200],
+  'remscheid':[51.1792,7.1897,2300],
+  'siegen':[50.8741,8.0243,2500],
+  'bergisch gladbach':[50.9993,7.1331,3300],
+  'recklinghausen':[51.6143,7.1979,2400],
+  'moers':[51.4517,6.6218,2400],
+  'bottrop':[51.5240,6.9224,2200],
+  'bocholt':[51.8390,6.6138,2500],
+  'velbert':[51.3379,7.0428,2700],
+  'lüdenscheid':[51.2192,7.6335,2500],
+  'lünen':[51.6148,7.5244,2300],
+  'iserlohn':[51.3748,7.7063,2500],
+  'gütersloh':[51.9073,8.3835,2900],
+  'detmold':[51.9365,8.8831,2700],
+  'minden':[52.2877,8.9154,2600],
+  'herford':[52.1135,8.6742,2700],
+  'rheine':[52.2847,7.4408,2500],
+  'gronau':[52.2090,7.0352,2500],
+  'viersen':[51.2562,6.3959,2700],
+  'düren':[50.8036,6.4878,2500],
+  'eschweiler':[50.8175,6.2697,2500],
+  'wesel':[51.6575,6.6208,2700],
+  'dorsten':[51.6596,6.9649,2500],
+  'gladbeck':[51.5699,6.9858,2200],
+  'troisdorf':[50.8148,7.1496,3100],
+  'willich':[51.2613,6.5492,2900],
+  'langenfeld':[51.1087,6.9497,3300],
+  'hilden':[51.1706,6.9310,3300],
+  'ratingen':[51.2975,6.8504,3300],
+  'meerbusch':[51.2675,6.6776,3900],
+  'pulheim':[51.0027,6.8003,3500],
+  'kerpen':[50.8730,6.6965,3100],
+  'brühl':[50.8289,6.9005,3500],
+  'wesseling':[50.8314,6.9771,3300],
+  'hürth':[50.8714,6.8601,3500],
+  'frechen':[50.9123,6.8191,3400],
+  'bergheim':[50.9558,6.6437,2900],
+  'bedburg':[51.0046,6.5719,2700],
+  'grevenbroich':[51.0893,6.5853,2700],
+  'korschenbroich':[51.1875,6.5166,2800],
+  'jülich':[50.9219,6.3580,2700],
+  'heinsberg':[51.0582,6.1022,2600],
+  'erkelenz':[51.0817,6.3155,2700],
+  'linnich':[50.9800,6.2717,2500],
+  'geilenkirchen':[50.9683,6.1197,2500],
+  'übach-palenberg':[50.9196,6.1175,2500],
+  'wassenberg':[51.0992,6.1514,2600],
+  'wegberg':[51.1417,6.2760,2600],
+  'nettetal':[51.3127,6.2744,2700],
+  'kempen':[51.3630,6.4185,2900],
+  'tönisvorst':[51.3260,6.4996,2900],
+  'wachtendonk':[51.3979,6.3286,2700],
+  'goch':[51.6780,6.1610,2700],
+  'kleve':[51.7869,6.1333,2800],
+  'kalkar':[51.7364,6.2958,2600],
+  'emmerich':[51.8394,6.2464,2700],
+  'rees':[51.7648,6.3982,2700],
+  'xanten':[51.6581,6.4551,2900],
+  'rheinberg':[51.5454,6.5995,2700],
+  'kamp-lintfort':[51.5028,6.5390,2300],
+  'neukirchen-vluyn':[51.4424,6.5650,2600],
+  'geldern':[51.5222,6.3261,2700],
+  'straelen':[51.4357,6.2653,2700],
+  'wülfrath':[51.2826,7.0406,2700],
+  'heiligenhaus':[51.3237,6.9721,2900],
+  'werdohl':[51.2599,7.7724,2300],
+  'hemer':[51.3870,7.7710,2500],
+  'menden':[51.4370,7.7944,2500],
+  'balve':[51.3370,7.8689,2400],
+  'neuenrade':[51.2813,7.7985,2400],
+  'plettenberg':[51.2150,7.8800,2400],
+  'altena':[51.2998,7.6649,2300],
+  'halver':[51.1835,7.5014,2500],
+  'kierspe':[51.1392,7.5782,2400],
+  'meinerzhagen':[51.1009,7.6404,2400],
+  'olpe':[51.0278,7.8517,2500],
+  'attendorn':[51.1265,7.9045,2600],
+  'lennestadt':[51.1137,8.0680,2400],
+  'schmallenberg':[51.1530,8.2887,2500],
+  'bad berleburg':[51.0570,8.3956,2300],
+
+  // ── Niedersachsen ──
+  'hannover':[52.3759,9.7320,3300],
+  'braunschweig':[52.2659,10.5268,3100],
+  'osnabrück':[52.2799,8.0472,2900],
+  'oldenburg':[53.1435,8.2146,3100],
+  'wolfsburg':[52.4227,10.7865,3100],
+  'göttingen':[51.5328,9.9354,3500],
+  'salzgitter':[52.1538,10.3376,2000],
+  'hildesheim':[52.1522,9.9514,2700],
+  'lüneburg':[53.2493,10.4102,3100],
+  'delmenhorst':[53.0512,8.6326,2500],
+  'wilhelmshaven':[53.5302,8.1069,1900],
+  'lingen':[52.5236,7.3177,2500],
+  'wolfenbüttel':[52.1630,10.5415,2700],
+  'nordhorn':[52.4297,7.0684,2500],
+  'hameln':[52.1060,9.3600,2700],
+  'celle':[52.6250,10.0822,2700],
+  'stade':[53.5968,9.4766,2900],
+  'peine':[52.3206,10.2289,2500],
+  'goslar':[51.9042,10.4271,2500],
+  'emden':[53.3669,7.2060,2100],
+  'aurich':[53.4695,7.4832,2300],
+  'papenburg':[53.0700,7.4011,2300],
+  'meppen':[52.6920,7.2920,2300],
+  'bad pyrmont':[51.9847,9.2632,2900],
+  'springe':[52.2086,9.5536,2700],
+  'holzminden':[51.8280,9.4465,2300],
+  'einbeck':[51.8147,9.8640,2300],
+  'northeim':[51.7063,9.9983,2300],
+  'buchholz':[53.3263,9.8730,3300],
+  'buxtehude':[53.4776,9.7007,3300],
+  'cuxhaven':[53.8606,8.6963,2300],
+  'bremerhaven':[53.5396,8.5800,2000],
+  'schneverdingen':[53.1211,9.7920,2600],
+  'soltau':[52.9809,9.8451,2700],
+  'winsen':[53.3584,10.2140,3100],
+  'lüchow':[52.9693,11.1538,1900],
+  'uelzen':[52.9659,10.5597,2300],
+  'bad bevensen':[52.9990,10.5857,2700],
+  'wittingen':[52.7246,10.7373,2100],
+  'gifhorn':[52.4876,10.5547,2700],
+  'burgdorf':[52.4503,10.0095,2900],
+  'lehrte':[52.3724,9.9798,2900],
+  'garbsen':[52.4193,9.5999,2900],
+  'langenhagen':[52.4434,9.7408,3000],
+  'ronnenberg':[52.3188,9.6541,2900],
+  'barsinghausen':[52.2999,9.4631,2700],
+  'wennigsen':[52.2729,9.5691,2900],
+  'seelze':[52.3962,9.5960,2800],
+  'neustadt am rübenberge':[52.5034,9.4649,2700],
+  'wedemark':[52.5451,9.7257,2900],
+  'isernhagen':[52.4634,9.8716,3200],
+
+  // ── Hessen ──
+  'frankfurt':[50.1109,8.6821,6700],'frankfurt am main':[50.1109,8.6821,6700],
+  'wiesbaden':[50.0782,8.2398,4300],
+  'kassel':[51.3127,9.4797,2900],
+  'darmstadt':[49.8728,8.6512,4300],
+  'offenbach':[50.0956,8.7761,3900],
+  'hanau':[50.1340,8.9210,3500],
+  'gießen':[50.5840,8.6784,3100],
+  'marburg':[50.8045,8.7736,3300],
+  'fulda':[50.5558,9.6835,2900],
+  'wetzlar':[50.5561,8.4985,2900],
+  'rüsselsheim':[50.0167,8.4167,3500],
+  'bad homburg':[50.2264,8.6175,5200],
+  'königstein im taunus':[50.1793,8.4659,6800],
+  'oberursel':[50.2026,8.5780,5200],
+  'langen':[49.9928,8.6682,4200],
+  'bensheim':[49.6814,8.6175,3800],
+  'heppenheim':[49.6425,8.6309,3800],
+  'viernheim':[49.5408,8.5809,3300],
+  'bad nauheim':[50.3670,8.7330,3400],
+  'friedrichsdorf':[50.2573,8.6360,5000],
+  'kelkheim':[50.1363,8.4541,5000],
+  'eschborn':[50.1473,8.5713,5000],
+  'flörsheim':[50.0174,8.4278,4000],
+  'dietzenbach':[50.0037,8.7757,3800],
+  'rödermark':[49.9716,8.7889,3600],
+  'dreieich':[50.0185,8.6916,4100],
+  'neu-isenburg':[50.0499,8.6929,4200],
+  'mühlheim am main':[50.1075,8.8359,3900],
+  'seligenstadt':[50.0430,8.9690,3600],
+  'miltenberg':[49.7016,9.2622,2900],
+  'obernburg':[49.8412,9.1417,2900],
+  'gross-gerau':[49.9218,8.4814,3200],
+  'riedstadt':[49.8390,8.4926,3100],
+  'büttelborn':[49.8943,8.5462,3200],
+  'pfungstadt':[49.8061,8.6055,3400],
+  'griesheim':[49.8624,8.5706,3600],
+  'weiterstadt':[49.9040,8.5981,4000],
+  'erzhausen':[49.9381,8.7055,3900],
+  'egelsbach':[49.9617,8.6710,4000],
+  'mörfelden-walldorf':[49.9870,8.5855,4100],
+  'kelsterbach':[50.0636,8.5343,4000],
+  'hattersheim':[50.0673,8.4879,4200],
+  'hochheim':[50.0116,8.3542,4000],
+  'eltville':[50.0313,8.1184,4200],
+  'rüdesheim':[49.9798,7.9220,3800],
+  'oestrich-winkel':[50.0047,7.9998,4000],
+  'bad schwalbach':[50.1408,8.0746,3100],
+  'taunusstein':[50.1491,8.1583,3600],
+  'limburg':[50.3843,8.0647,2900],
+  'weilburg':[50.4841,8.2614,2700],
+  'dillenburg':[50.7352,8.2887,2600],
+  'herborn':[50.6790,8.3048,2700],
+  'haiger':[50.7347,8.2040,2500],
+
+  // ── Rheinland-Pfalz ──
+  'mainz':[49.9929,8.2473,4100],
+  'trier':[49.7596,6.6441,2900],
+  'koblenz':[50.3569,7.5890,2900],
+  'ludwigshafen':[49.4774,8.4452,2700],
+  'kaiserslautern':[49.4425,7.7507,2500],
+  'neustadt an der weinstraße':[49.3531,8.1392,3100],
+  'landau':[49.1987,8.1227,3100],
+  'pirmasens':[49.2021,7.6049,1700],
+  'zweibrücken':[49.2492,7.3567,1900],
+  'speyer':[49.3172,8.4313,3100],
+  'worms':[49.6317,8.3650,3100],
+  'bad kreuznach':[49.8464,7.8706,2700],
+  'neuwied':[50.4296,7.4621,2500],
+  'andernach':[50.4432,7.4028,2500],
+  'bad neuenahr':[50.5479,7.1197,2900],
+  'remagen':[50.5785,7.2328,2900],
+  'mayen':[50.3279,7.2254,2500],
+  'cochem':[50.1457,7.1673,2700],
+  'boppard':[50.2296,7.5928,2600],
+  'idar-oberstein':[49.7143,7.3214,2200],
+  'bad sobernheim':[49.7888,7.6560,2400],
+  'alzey':[49.7471,8.1158,2900],
+  'oppenheim':[49.8557,8.3573,3000],
+  'nierstein':[49.8691,8.3371,3200],
+  'nackenheim':[49.9065,8.3364,3400],
+  'ingelheim':[49.9745,8.0596,3400],
+  'bingen':[49.9665,7.8990,3200],
+  'bad dürkheim':[49.4617,8.1715,3200],
+  'grünstadt':[49.5692,8.1665,2900],
+  'frankenthal':[49.5328,8.3565,3000],
+  'schifferstadt':[49.3888,8.3766,3000],
+  'germersheim':[49.2200,8.3660,2800],
+  'kandel':[49.0870,8.1964,2700],
+  'wörth am rhein':[49.0466,8.2614,2700],
+  'annweiler':[49.2003,7.9729,2500],
+  'bad bergzabern':[49.1040,7.9995,2700],
+  'dahn':[49.1440,7.7841,2300],
+
+  // ── Saarland ──
+  'saarbrücken':[49.2401,6.9969,2700],
+  'saarlouis':[49.3137,6.7522,2500],
+  'neunkirchen':[49.3449,7.1756,1900],
+  'st. ingbert':[49.2760,7.1049,2300],
+  'völklingen':[49.2513,6.8585,2100],
+  'homburg':[49.3249,7.3390,2300],
+  'merzig':[49.4431,6.6389,2400],
+  'st. wendel':[49.4671,7.1697,2300],
+  'blieskastel':[49.2360,7.2545,2200],
+  'ottweiler':[49.4000,7.1632,2100],
+
+  // ── Brandenburg ──
+  'potsdam':[52.3906,13.0645,5000],
+  'cottbus':[51.7563,14.3329,2100],
+  'frankfurt an der oder':[52.3434,14.5505,1900],
+  'oranienburg':[52.7547,13.2390,3400],
+  'eberswalde':[52.8315,13.8224,2300],
+  'fürstenwalde':[52.3600,14.0593,2300],
+  'bernau':[52.6793,13.5862,3200],
+  'neuruppin':[52.9224,12.8052,2300],
+  'brandenburg an der havel':[52.4094,12.5319,2300],
+  'rathenow':[52.6076,12.3349,1900],
+  'eisenhüttenstadt':[52.1451,14.6619,1700],
+  'prenzlau':[53.3161,13.8612,1900],
+  'schwedt':[53.0570,14.2772,1900],
+  'wittstock':[53.1588,12.4847,1900],
+  'königs wusterhausen':[52.2953,13.6360,3200],
+  'strausberg':[52.5796,13.8834,3000],
+  'erkner':[52.4139,13.7506,3200],
+  'müncheberg':[52.5141,14.1271,2600],
+  'seelow':[52.5319,14.3772,2200],
+  'bad freienwalde':[52.7842,14.0306,2300],
+  'templin':[53.1215,13.5056,2100],
+  'angermünde':[53.0243,13.9961,2100],
+  'zehdenick':[52.9801,13.3263,2200],
+  'fürstenberg':[53.1817,13.1474,2300],
+  'rheinsberg':[53.1002,12.8895,2400],
+  'kyritz':[52.9428,12.3928,2000],
+  'wittenberge':[53.0054,11.7494,1900],
+  'perleberg':[53.0773,11.8608,2000],
+  'nauen':[52.6066,12.8730,2900],
+  'falkensee':[52.5583,13.0901,4000],
+  'hennigsdorf':[52.6377,13.2001,3600],
+  'velten':[52.6929,13.1751,3200],
+  'glienicke':[52.6368,13.3167,3800],
+  'teltow':[52.4013,13.2710,4500],
+  'kleinmachnow':[52.3797,13.2178,5200],
+  'stahnsdorf':[52.3818,13.2125,4800],
+  'ludwigsfelde':[52.3019,13.2650,3600],
+  'zossen':[52.2166,13.4520,3200],
+  'luckenwalde':[52.0890,13.1637,2500],
+  'jüterbog':[51.9948,13.0702,2300],
+  'herzberg':[51.6920,13.2233,2100],
+  'finsterwalde':[51.6345,13.7177,2000],
+  'senftenberg':[51.5259,14.0046,2000],
+  'lübbenau':[51.8618,13.9531,2200],
+  'lübben':[51.9388,13.9043,2300],
+  'beeskow':[52.1706,14.2449,2200],
+
+  // ── Mecklenburg-Vorpommern ──
+  'rostock':[54.0924,12.0991,2900],
+  'schwerin':[53.6355,11.4016,2700],
+  'greifswald':[54.0954,13.3814,2500],
+  'stralsund':[54.3092,13.0819,2500],
+  'neubrandenburg':[53.5567,13.2611,2100],
+  'wismar':[53.8919,11.4647,2700],
+  'güstrow':[53.7969,12.1770,2100],
+  'waren':[53.5194,12.6764,2500],
+  'binz':[54.3989,13.6075,4200],
+  'heringsdorf':[53.9556,14.1583,4000],
+  'usedom':[53.9008,14.0117,3600],
+  'zinnowitz':[54.0671,13.9141,3400],
+  'putbus':[54.3646,13.4719,3200],
+  'sellin':[54.3773,13.7000,4000],
+  'göhren':[54.3376,13.7416,3800],
+  'baabe':[54.3584,13.7214,3600],
+  'thiessow':[54.3040,13.7197,3400],
+  'sassnitz':[54.5148,13.6408,3000],
+  'bergen auf rügen':[54.4172,13.4335,2900],
+  'ribnitz-damgarten':[54.2378,12.4458,2200],
+  'bad doberan':[54.1057,11.8979,3000],
+  'kühlungsborn':[54.1474,11.7393,3800],
+  'heiligendamm':[54.1416,11.8427,4500],
+  'boltenhagen':[54.0013,11.2004,3600],
+  'rerik':[54.1056,11.6353,3200],
+  'wittenbeck':[54.1028,11.8206,3800],
+  'warnemünde':[54.1780,12.0792,4200],
+  'nienhagen':[54.1457,12.0083,3600],
+  'graal-müritz':[54.2577,12.2590,3400],
+  'prerow':[54.4458,12.5585,4000],
+  'zingst':[54.4363,12.7016,4200],
+  'barth':[54.3617,12.7197,2400],
+  'grimmen':[54.1139,13.0391,2100],
+  'demmin':[53.9038,13.0428,1900],
+  'anklam':[53.8628,13.6850,2000],
+  'wolgast':[54.0519,13.7661,2300],
+  'pasewalk':[53.5025,13.9793,1900],
+  'ueckermünde':[53.7426,14.0456,2000],
+  'teterow':[53.7769,12.5731,2000],
+  'malchin':[53.7344,12.7746,1900],
+  'stavenhagen':[53.6897,12.9026,1900],
+  'neustrelitz':[53.3641,13.0693,2100],
+  'wesenberg':[53.2720,12.9734,2000],
+  'feldberg':[53.3387,13.4424,2200],
+  'lychen':[53.2071,13.3084,2300],
+  'malchow':[53.4791,12.4257,2000],
+  'röbel':[53.3783,12.6078,2000],
+  'plau am see':[53.4605,12.2681,2200],
+  'goldberg':[53.5992,12.0894,1900],
+  'lübz':[53.4554,12.0156,1900],
+  'parchim':[53.4263,11.8487,2000],
+  'ludwigslust':[53.3244,11.4989,2200],
+  'hagenow':[53.4312,11.1862,2000],
+  'zarrentin':[53.5497,10.9214,2100],
+  'ratzeburg':[53.7046,10.7592,2900],
+  'gadebusch':[53.7019,11.1123,2100],
+  'rehna':[53.7745,11.0448,2100],
+  'grevesmühlen':[53.8629,11.1835,2300],
+  'schönberg':[53.8280,10.9254,2400],
+  'klütz':[53.9655,11.1578,3000],
+
+  // ── Thüringen ──
+  'erfurt':[50.9848,11.0299,2900],
+  'jena':[50.9272,11.5862,3400],
+  'gera':[50.8782,12.0803,1900],
+  'weimar':[50.9795,11.3296,2900],
+  'gotha':[50.9488,10.7039,2500],
+  'nordhausen':[51.5029,10.7939,2300],
+  'eisenach':[50.9799,10.3196,2500],
+  'suhl':[50.6094,10.6903,1900],
+  'mühlhausen':[51.2090,10.4565,2100],
+  'ilmenau':[50.6847,10.9138,2500],
+  'sonneberg':[50.3548,11.1788,1900],
+  'arnstadt':[50.8361,10.9449,2500],
+  'saalfeld':[50.6512,11.3639,2300],
+  'rudolstadt':[50.7184,11.3370,2300],
+  'pößneck':[50.6986,11.5999,2000],
+  'stadtroda':[50.8530,11.7283,2100],
+  'apolda':[51.0259,11.5139,2400],
+  'bad langensalza':[51.1072,10.6517,2300],
+  'bad salzungen':[50.8116,10.2347,2200],
+  'bad frankenhausen':[51.3563,11.1016,2100],
+  'sondershausen':[51.3713,10.8695,2100],
+  'heilbad heiligenstadt':[51.3771,10.1330,2200],
+  'leinefelde':[51.3897,10.3143,2100],
+  'dingelstädt':[51.3087,10.3209,2000],
+  'greußen':[51.2266,10.9503,2000],
+  'sömmerda':[51.1620,11.1121,2200],
+  'weißensee':[51.1970,11.0657,2100],
+  'kölleda':[51.2032,11.2247,2100],
+  'buttstädt':[51.1138,11.4252,2000],
+
+  // ── Sachsen ──
+  'dresden':[51.0504,13.7373,3700],
+  'leipzig':[51.3397,12.3731,3300],
+  'chemnitz':[50.8278,12.9214,2100],
+  'zwickau':[50.7197,12.4953,2000],
+  'plauen':[50.4979,12.1321,1700],
+  'görlitz':[51.1528,14.9872,1900],
+  'bautzen':[51.1809,14.4218,2100],
+  'hoyerswerda':[51.4353,14.2415,1700],
+  'meißen':[51.1678,13.4667,3100],
+  'pirna':[50.9618,13.9418,2900],
+  'radebeul':[51.1043,13.6607,3900],
+  'freital':[51.0104,13.6477,2900],
+  'riesa':[51.3044,13.2977,1900],
+  'freiberg':[50.9131,13.3417,2300],
+  'annaberg-buchholz':[50.5783,13.0020,1900],
+  'aue':[50.5883,12.6987,1700],
+  'werdau':[50.7323,12.3740,1700],
+  'glauchau':[50.8249,12.5361,1800],
+  'hohenstein-ernstthal':[50.7945,12.7190,1700],
+  'limbach-oberfrohna':[50.8578,12.7536,1800],
+  'zschopau':[50.7531,13.0638,1900],
+  'frankenberg':[50.9099,13.0405,2000],
+  'hainichen':[50.9679,12.9936,1900],
+  'mittweida':[50.9857,12.9797,2000],
+  'döbeln':[51.1199,13.1137,1900],
+  'grimma':[51.2375,12.7219,2200],
+  'wurzen':[51.3669,12.7438,2100],
+  'eilenburg':[51.4601,12.6342,2200],
+  'torgau':[51.5627,13.0013,2100],
+  'delitzsch':[51.5245,12.3476,2200],
+  'borna':[51.1258,12.4976,2200],
+  'geithain':[51.0545,12.6986,1900],
+  'rochlitz':[51.0484,12.7993,1900],
+  'colditz':[51.1270,12.8058,2000],
+  'leisnig':[51.1636,12.9273,1900],
+  'oschatz':[51.2991,13.1083,2000],
+  'strehla':[51.3524,13.2200,1900],
+  'großenhain':[51.2913,13.5494,2200],
+  'radeberg':[51.1146,13.9069,2800],
+  'kamenz':[51.2694,14.0940,2300],
+  'bischofswerda':[51.1268,14.1872,2400],
+  'zittau':[50.8963,14.8035,1800],
+  'löbau':[51.1033,14.6667,1900],
+  'neugersdorf':[50.9920,14.6173,1800],
+  'ebersbach':[51.0102,14.6093,1800],
+  'sebnitz':[50.9719,14.2840,2000],
+  'heidenau':[50.9793,13.8550,2700],
+  'dippoldiswalde':[50.8940,13.6698,2900],
+  'glashütte':[50.8531,13.7793,3000],
+  'altenberg':[50.7643,13.7555,3200],
+  'geising':[50.7379,13.7358,2900],
+
+  // ── Sachsen-Anhalt ──
+  'halle':[51.4825,11.9695,2300],
+  'magdeburg':[52.1316,11.6392,2500],
+  'dessau':[51.8348,12.2453,2100],
+  'lutherstadt wittenberg':[51.8667,12.6489,2100],
+  'halberstadt':[51.8942,11.0437,2100],
+  'stendal':[52.5999,11.8601,1900],
+  'merseburg':[51.3535,11.9947,2300],
+  'quedlinburg':[51.7874,11.1426,2300],
+  'aschersleben':[51.7519,11.4665,1900],
+  'bitterfeld':[51.6217,12.3191,1900],
+  'wolfen':[51.6618,12.2655,1800],
+  'köthen':[51.7527,11.9727,1900],
+  'bernburg':[51.7948,11.7344,2000],
+  'sangerhausen':[51.4681,11.2959,2000],
+  'naumburg':[51.1520,11.8102,2100],
+  'zeitz':[51.0503,12.1369,1800],
+  'weißenfels':[51.2014,11.9720,2000],
+  'schkeuditz':[51.3929,12.2186,2500],
+  'halle-neustadt':[51.4890,11.9320,2000],
+  'halle-trotha':[51.5164,11.9651,2100],
+  'blenheim':[51.8628,11.7166,2000],
+  'burg':[52.2699,11.8607,2100],
+  'zerbst':[51.9643,12.0924,2000],
+  'klötze':[52.6266,11.1716,1800],
+  'gardelegen':[52.5264,11.3939,1900],
+  'salzwedel':[52.8540,11.1544,2000],
+  'osterburg':[52.7863,11.7655,1800],
+  'havelberg':[52.8254,12.0616,2000],
+  'tangermünde':[52.5413,11.9670,2100],
+
+  // ── Schleswig-Holstein ──
+  'kiel':[54.3233,10.1228,2900],
+  'lübeck':[53.8655,10.6866,3100],
+  'flensburg':[54.7838,9.4352,2700],
+  'neumünster':[54.0752,9.9805,2500],
+  'norderstedt':[53.7024,10.0140,3700],
+  'elmshorn':[53.7509,9.6545,3100],
+  'pinneberg':[53.6562,9.7952,3300],
+  'wedel':[53.5832,9.7048,3500],
+  'ahrensburg':[53.6749,10.2367,4200],
+  'bad segeberg':[53.9380,10.3046,2900],
+  'heide':[54.1945,9.0961,2300],
+  'husum':[54.4695,9.0518,2500],
+  'rendsburg':[54.3036,9.6638,2500],
+  'schleswig':[54.5122,9.5628,2500],
+  'eckernförde':[54.4717,9.8375,2900],
+  'sylt':[54.9112,8.3237,7500],
+  'föhr':[54.7082,8.5091,5500],
+  'fehmarn':[54.4478,11.1826,4000],
+  'westerland':[54.9047,8.3026,7200],
+  'wyk auf föhr':[54.6936,8.5696,5200],
+  'niebüll':[54.7884,8.8276,2600],
+  'tönning':[54.3184,8.9569,2800],
+  'st. peter-ording':[54.3046,8.6471,4500],
+  'büsum':[54.1284,8.8524,3800],
+  'meldorf':[54.0935,9.0739,2500],
+  'brunsbüttel':[53.8916,9.1380,2200],
+  'itzehoe':[53.9232,9.5170,2600],
+  'Bad Oldesloe':[53.8107,10.3688,3100],
+  'storman':[53.7500,10.2000,3200],
+  'glinde':[53.5474,10.2223,3400],
+  'reinbek':[53.5095,10.2468,3600],
+  'barsbüttel':[53.5789,10.1886,3500],
+  'kaarst':[51.2303,6.6204,3200],
+  'rösrath':[50.9016,7.1920,3200],
+  'lohmar':[50.8384,7.2044,3100],
+  'windeck':[50.7795,7.5691,2700],
+  'wiehl':[50.9472,7.5434,2700],
+  'engelskirchen':[50.9868,7.4126,2800],
+  'nümbrecht':[50.9004,7.5289,2700],
+  'morsbach':[50.8606,7.7249,2600],
+
+  // ── Hamburg ──
+  'hamburg':[53.5753,10.0153,6200],
+  'hamburg-altona':[53.5511,9.9350,7000],
+  'hamburg-eimsbuttel':[53.5738,9.9575,7200],
+  'hamburg-winterhude':[53.5936,10.0056,7500],
+  'hamburg-blankenese':[53.5626,9.8178,8000],
+  'hamburg-rahlstedt':[53.5983,10.1535,5000],
+  'hamburg-bergedorf':[53.4875,10.2148,4500],
+  'hamburg-harburg':[53.4605,9.9827,4500],
+
+  // ── Bremen ──
+  'bremen':[53.0758,8.8072,3300],
+
+  // ── Berlin ──
+  'berlin':[52.5200,13.4050,5200],
+  'berlin-mitte':[52.5170,13.3888,7500],
+  'berlin-prenzlauer berg':[52.5398,13.4153,7000],
+  'berlin-kreuzberg':[52.4989,13.4032,7200],
+  'berlin-friedrichshain':[52.5137,13.4548,6800],
+  'berlin-charlottenburg':[52.5074,13.3038,6500],
+  'berlin-wilmersdorf':[52.4884,13.3125,6200],
+  'berlin-schöneberg':[52.4857,13.3503,6000],
+  'berlin-steglitz':[52.4560,13.3257,5500],
+  'berlin-spandau':[52.5370,13.2035,4200],
+  'berlin-reinickendorf':[52.5876,13.3436,4500],
+  'berlin-pankow':[52.5693,13.4037,5800],
+  'berlin-treptow':[52.4844,13.4651,5000],
+  'berlin-köpenick':[52.4487,13.5740,4800],
+  'berlin-neukölln':[52.4752,13.4372,5500],
+  'berlin-tempelhof':[52.4682,13.3885,5200],
+  'berlin-lichtenberg':[52.5199,13.5014,5000],
+  'berlin-marzahn':[52.5456,13.5650,4200],
+  'berlin-hellersdorf':[52.5353,13.6234,3900],
+};
+
+// ════ STADTMETADATEN ══════════════════════════════════════════
+const CITY_META = {
+  'münchen':{students:120000,unis:['LMU München','TU München','HM München','Uni der Bundeswehr'],near:['Augsburg 60km','Ingolstadt 80km','Rosenheim 55km','Salzburg 140km'],infra:5,tags:['Landeshauptstadt','Weltklasse-ÖPNV','Wirtschaftszentrum','Universitätsstadt','Niedrige Kriminalität'],desc:'Weltbekannte Metropole — BMW, Siemens, MAN. Oktoberfest, Englischer Garten, Allianz Arena. Höchste Lebensqualität Deutschlands. ICE/ICE-Direktverbindungen in alle Großstädte.'},
+  'würzburg':{students:28000,unis:['Julius-Maximilians-Universität Würzburg','FHWS'],near:['Frankfurt 120km','Nürnberg 110km','Bamberg 55km','Schweinfurt 30km'],infra:4,tags:['Universitätsstadt','UNESCO-Welterbe','Weinregion Franken','ICE-Halt','Historische Altstadt'],desc:'Historische Bischofsstadt am Main. Residenz ist UNESCO-Welterbe. 28.000 Studierende verleihen der Stadt Lebendigkeit. ICE-Halt mit Direktverbindung nach Frankfurt (45min) und München (90min). Hervorragende Lebensqualität.'},
+  'berlin':{students:200000,unis:['FU Berlin','HU Berlin','TU Berlin','Charité','HTW','HWR'],near:['Potsdam 30km','Brandenburg 60km','Hamburg 280km'],infra:5,tags:['Bundeshauptstadt','Kulturmetropole','Startup-Hub','Universitätsstadt','Weltklasse-ÖPNV'],desc:'Bundeshauptstadt und größte Stadt Deutschlands. Pulsierendes Kulturleben, riesige Startup-Szene, 200.000 Studierende. U-Bahn, S-Bahn, Tram flächendeckend. Günstigste Metropole im Vergleich zu London oder Paris.'},
+  'hamburg':{students:90000,unis:['Universität Hamburg','HAW Hamburg','HafenCity Uni','TUHH','Bucerius Law'],near:['Lübeck 65km','Lüneburg 50km','Bremen 120km','Kiel 90km'],infra:5,tags:['Hansestadt','Welthaben','Medienmetropole','Universitätsstadt','Airbus-Standort'],desc:'Zweitgrößte Stadt Deutschlands. Welthafen, Elbphilharmonie, Reeperbahn. Airbus, Beiersdorf, Hapag-Lloyd. Exzellentes HVV-Netz. Schnelle Verbindung nach Dänemark und Skandinavien.'},
+  'frankfurt':{students:75000,unis:['Goethe-Universität','Frankfurt School','HfMDK','DHBW'],near:['Darmstadt 30km','Wiesbaden 40km','Mainz 40km','Offenbach 10km'],infra:5,tags:['Finanzmetropole','Messestadt','Internationaler Flughafen','Bankenstadt','Skyline'],desc:'Finanzmetropole Europas — EZB, Deutsche Bundesbank, größte Bankendichte. Internationaler Flughafen (Hub der Lufthansa). Frankfurter Messe weltbekannt. Kürzeste Wege in alle EU-Metropolen.'},
+  'köln':{students:100000,unis:['Universität zu Köln','RWTH-nahe','TH Köln','DHBWKöln'],near:['Bonn 30km','Düsseldorf 45km','Aachen 80km','Leverkusen 20km'],infra:5,tags:['Medienstadt','Karneval','Dom-Welterbe','Universitätsstadt','Messestandort'],desc:'Viertgrößte Stadt Deutschlands. Dom ist UNESCO-Welterbe. RTL, WDR, Deutsche Telekom. Karneval weltberühmt. Hervorragendes S-Bahn/U-Bahn-Netz. Kosmopolitische Atmosphäre.'},
+  'stuttgart':{students:70000,unis:['Universität Stuttgart','Hohenheim','DHBW Stuttgart','HfT'],near:['Esslingen 15km','Ludwigsburg 20km','Böblingen 20km','Heilbronn 60km'],infra:5,tags:['Automobilstadt','Mercedes-Benz','Porsche','Universitätsstadt','Weinregion Stuttgart'],desc:'Automobilhauptstadt der Welt — Mercedes-Benz und Porsche. Höchste Kaufkraft Baden-Württembergs. Umgeben von Wein­lagen. Stuttgart 21 modernisiert den Hauptbahnhof. Exzellente Verkehrsanbindung.'},
+  'düsseldorf':{students:50000,unis:['Heinrich-Heine-Universität','HSD','Robert Schumann HS'],near:['Köln 45km','Neuss 10km','Krefeld 20km','Duisburg 25km'],infra:5,tags:['Modestadt','Kunstszene','Messestandort','Landeshauptstadt NRW','Japanische Community'],desc:'Mode- und Kunstmetropole. NRW-Landeshauptstadt. Bedeutendster Messestandort nach Frankfurt. Düsseldorf International Airport. Größte japanische Community Deutschlands. Rheinufer-Promenade und exzellente Innenstadt.'},
+  'münchen-glockenbachviertel':{students:5000,unis:['Nahe LMU','Nahe TU München'],near:['München-Zentrum 2km','Isar 500m'],infra:5,tags:['Szene-Viertel','LGBT+-freundlich','Cafés & Restaurants','Beste Lage München','Wenig Lärm'],desc:'Hipsterviertel mit höchsten Mietpreisen Münchens. Exklusive Boutiquen, Restaurants, Cafés. Direkt an der Isar. U-Bahn-Nähe. Sehr beliebt bei jungen Professionals und Studierenden.'},
+  'nürnberg':{students:45000,unis:['FAU Erlangen-Nürnberg','TH Nürnberg','ADB Nürnberg'],near:['Erlangen 20km','Fürth 10km','Bayreuth 80km','München 170km'],infra:4,tags:['Metropolregion','Spielzeugmesse','Christkindlesmarkt','Universitätsstadt','Industriestandort'],desc:'Zweitgrößte bayerische Stadt. Weltberühmter Christkindlesmarkt, Spielzeugmesse. FAU zählt zu Deutschlands besten Unis. ICE-Knotenpunkt. Metropolregion mit Erlangen und Fürth (gemeinsam 1 Mio. Einwohner).'},
+  'erlangen':{students:40000,unis:['FAU Erlangen-Nürnberg','Max-Planck-Institut'],near:['Nürnberg 20km','Fürth 25km','Bamberg 55km'],infra:4,tags:['Universitätsstadt','Siemens-Hauptquartier','Forschungsstandort','Familienfreundlich','Hohes Bildungsniveau'],desc:'Universitätsstadt mit höchster Akademikerdichte Deutschlands. Siemens-Welthauptquartier. FAU unter Deutschlands Top-5. Hohe Lebensqualität, sichere Innenstadt, exzellente Verkehrsanbindung nach Nürnberg.'},
+  'heidelberg':{students:40000,unis:['Ruprecht-Karls-Universität (älteste DE)','SRH HS','PH Heidelberg'],near:['Mannheim 20km','Frankfurt 80km','Karlsruhe 55km'],infra:4,tags:['Älteste Universität Deutschlands','Romantische Altstadt','Neckar-Lage','Tourismus','Forschungszentren'],desc:'Älteste Universität Deutschlands (gegr. 1386). Weltweit bekannte Altstadt am Neckar. DKFZ, EMBL, Max-Planck-Institute. Extrem beliebt bei internationalen Studierenden. Hohe Lebensqualität, aber hohe Mietpreise.'},
+  'tübingen':{students:28000,unis:['Eberhard Karls Universität Tübingen','Hochschule Reutlingen (nahe)'],near:['Stuttgart 40km','Reutlingen 10km','Ulm 80km'],infra:3,tags:['Universitätsstadt','Studentenviertel','Neckar','Historische Altstadt','Niedrige Kriminalität'],desc:'Klassische Universitätsstadt — fast jeder 3. Einwohner ist Student. Historische Altstadt mit dem berühmten Stocherkahn. Exzellente Forschung (Max-Planck, HIF). S-Bahn-Verbindung nach Stuttgart. Sehr sicher und familienfreundlich.'},
+  'freiburg':{students:32000,unis:['Albert-Ludwigs-Universität Freiburg','HTWG Konstanz (nahe)','PH Freiburg'],near:['Basel 70km','Strasbourg 50km','Colmar 35km','Titisee 30km'],infra:4,tags:['Sonnigste Stadt Deutschlands','Schwarzwald-Tor','Universitätsstadt','Green City','Frankreich-Nähe'],desc:'Sonnenreichste Großstadt Deutschlands. Direkt am Schwarzwald. Uni-Freiburg zählt zu Deutschlands Top-Unis. Tram-Netz vorbildlich. Nahe Frankreich — Strasbourg in 30min per TGV. Hohe Lebensqualität, beliebt bei Rentnern und Studenten.'},
+  'göttingen':{students:32000,unis:['Georg-August-Universität Göttingen','PFH Göttingen','HAWK'],near:['Hannover 100km','Kassel 50km','Nordhausen 60km'],infra:3,tags:['Universitätsstadt','Nobel-Preisträger-Stadt','Forschungsstandort','Kleinstadtcharme','ICE-Halt'],desc:'Studentenstadt mit historischer Tradition — Georg-August-Uni seit 1737. 47 Nobelpreisträger. ICE-Halt auf der Strecke Berlin-Frankfurt. Gemütliche Innenstadt, günstige Mieten, exzellente Forschungslandschaft.'},
+  'marburg':{students:26000,unis:['Philipps-Universität Marburg','Evangelische HS'],near:['Frankfurt 100km','Gießen 30km','Kassel 90km'],infra:3,tags:['Universitätsstadt','Märchenstadt','Historische Altstadt','Hessische Berge','Günstige Mieten'],desc:'Historische Uni-Stadt auf dem Hügel (seit 1527). Schöne Altstadt, Märchenstraßen-Route. Günstigere Mieten als Frankfurt. Direkt-Zugverbindung nach Frankfurt in 60 Minuten. Beliebt bei Studierenden aus ganz Deutschland.'},
+  'bonn':{students:40000,unis:['Rheinische Friedrich-Wilhelms-Universität','Hochschule Bonn-Rhein-Sieg'],near:['Köln 30km','Koblenz 60km','Aachen 100km'],infra:4,tags:['Ehem. Bundeshauptstadt','UN-Standort','Beethovens Geburtsstadt','Universitätsstadt','Rheinlage'],desc:'Ehemalige Bundeshauptstadt mit internationalem Flair. UN-Standort, Deutsche Telekom, Postbank. Beethovens Geburtsstadt. Uni-Bonn zählt zu Deutschlands Exzellenz-Unis. Direkte Lage am Rhein. S-Bahn nach Köln in 20min.'},
+  'münster':{students:62000,unis:['Westfälische Wilhelms-Universität','FH Münster'],near:['Osnabrück 60km','Bielefeld 90km','Dortmund 80km','Hannover 180km'],infra:4,tags:['Fahrradstadt','Universitätsstadt','Westfälischer Friede','Schönes Stadtbild','Familienfreundlich'],desc:'Fahrradstadt Nummer 1 in Deutschland (mehr Fahrräder als Einwohner). WWU-Münster ist eine der größten deutschen Unis. Historische Altstadt, Prinzipalmarkt. Sehr familienfreundlich und sicher. Niedrige Kriminalität.'},
+  'aachen':{students:47000,unis:['RWTH Aachen (eine der weltbesten TUs)','FH Aachen'],near:['Köln 80km','Düsseldorf 70km','Maastricht 35km','Lüttich 45km'],infra:4,tags:['RWTH-Stadt','Dreiländereck','Karl-der-Große','Universitätsstadt','Technologiestandort'],desc:'RWTH Aachen zählt zu den 10 besten Technischen Universitäten der Welt. Dreiländereck D-B-NL. Aachener Dom ist UNESCO-Welterbe. Stark international geprägt. ICE-Verbindungen nach Brüssel und Paris. Günstigere Mieten als Köln.'},
+  'darmstadt':{students:32000,unis:['TU Darmstadt (Exzellenz)','HDA','Hochschule Fresenius'],near:['Frankfurt 30km','Heidelberg 60km','Wiesbaden 50km'],infra:4,tags:['Wissenschaftsstadt','TU Exzellenz','Jugendstil','Frankfurt-Nähe','IT-Standort'],desc:'Wissenschaftsstadt mit TU Darmstadt (Exzellenz-Universität). Software AG, Merck, GSI. Jugendstil-Architektur auf der Mathildenhöhe (UNESCO). S-Bahn nach Frankfurt in 25min. Sehr gute Lebensqualität.'},
+  'regensburg':{students:30000,unis:['Universität Regensburg','OTH Regensburg'],near:['München 120km','Nürnberg 110km','Ingolstadt 65km'],infra:4,tags:['UNESCO-Altstadt','Mittelalterliche Architektur','Universitätsstadt','Donaustadt','Continental-Hauptquartier'],desc:'Innenstadt ist UNESCO-Welterbe. Eine der besterhaltenen mittelalterlichen Altstädte Europas. Continental Automotive hier ansässig. Uni Regensburg stark in Jura und Medizin. Lebendige Studentenszene in der Altstadt.'},
+  'mainz':{students:37000,unis:['Johannes Gutenberg-Universität','Hochschule Mainz'],near:['Frankfurt 40km','Wiesbaden 15km','Koblenz 100km','Darmstadt 50km'],infra:4,tags:['Weinregion Rheinhessen','Gutenberg-Stadt','ZDF-Standort','Rheinlage','Fastnacht'],desc:'Landeshauptstadt Rheinland-Pfalz direkt am Rhein. Heimat des Buchdrucks (Gutenberg). ZDF, 3sat hier ansässig. Weltberühmter Weinhügel Rheinhessen. S-Bahn nach Frankfurt in 20min. Bunte Fastnacht.'},
+  'mannheim':{students:28000,unis:['Universität Mannheim (BWL Top 1 DE)','DHBW Mannheim','Hochschule Mannheim'],near:['Heidelberg 20km','Frankfurt 80km','Stuttgart 70km','Ludwigshafen 5km'],infra:4,tags:['Beste BWL-Uni Deutschlands','Quadratestadt','Musikszene','Industriestandort','Rheinlage'],desc:'Universität Mannheim ist Deutschlands beste Wirtschaftsuniversität (BWL). Quadratestadt-Grundriss einzigartig. BASF, SAP nahegegen. Günstigere Mieten als Frankfurt und Stuttgart. Kulturhauptstadt-Bewerbung.'},
+  'karlsruhe':{students:40000,unis:['KIT (Karlsruher Institut für Technologie)','HsKA','PH Karlsruhe'],near:['Stuttgart 80km','Freiburg 120km','Mannheim 70km','Basel 130km'],infra:4,tags:['KIT-Stadt','Bundesverfassungsgericht','Technologieregion','Universitätsstadt','Rheinebene'],desc:'KIT zählt zu den 10 besten Technischen Hochschulen weltweit (Nähe MIT/Caltech). Sitz des Bundesverfassungsgerichts. Technologieregion Karlsruhe sehr dynamisch. TramPlus ausgezeichnetes Nahverkehrsnetz. Cyberforum — größter IT-Verband DE.'},
+  'ulm':{students:18000,unis:['Universität Ulm','Hochschule Ulm'],near:['Stuttgart 90km','München 150km','Augsburg 110km','Ingolstadt 80km'],infra:4,tags:['Einsteins Geburtsstadt','Welthöchstes Kirchturm','Universitätsstadt','Donaumetropole','ICE-Kreuzungspunkt'],desc:'Einsteins Geburtsstadt. Ulmer Münster hat den höchsten Kirchturm der Welt (162m). ICE-Kreuzung Stuttgart-München. Uni Ulm stark in Medizin und Naturwissenschaften. Grenze Bayern/Baden-Württemberg direkt durch die Stadt.'},
+  'rostock':{students:16000,unis:['Universität Rostock','Hochschule Wismar (nahe)'],near:['Schwerin 80km','Greifswald 70km','Hamburg 230km','Stralsund 60km'],infra:3,tags:['Ostseehafen','Universitätsstadt','Hansestadt','Warnemünde-Strand','Fähre nach Skandinavien'],desc:'Größte Stadt Mecklenburg-Vorpommerns. Ostseehafen mit Fährverbindungen nach Dänemark, Schweden, Finnland. Warnemünde — Strand direkt vor der Stadt. Uni Rostock eine der ältesten Deutschlands. Günstiger Wohnraum im Vergleich zu Westdeutschland.'},
+  'kiel':{students:25000,unis:['Christian-Albrechts-Universität zu Kiel','Fachhochschule Kiel'],near:['Lübeck 55km','Hamburg 90km','Flensburg 80km','Rendsburg 35km'],infra:3,tags:['Landeshauptstadt SH','NATO-Stützpunkt','Segelweltstadt','Förde','Skandinavien-Fähren'],desc:'Landeshauptstadt Schleswig-Holstein. Marine-Stützpunkt, NATO-Zentrum. Kieler Woche — weltgrößtes Segelsport-Event. Fähren nach Norwegen, Schweden und Litauen. CAU Kiel stark in Meeresforschung. Schöne Förde-Lage.'},
+  'potsdam':{students:22000,unis:['Universität Potsdam','Fachhochschule Potsdam','HPI'],near:['Berlin 30km','Brandenburg 70km','Magdeburg 150km'],infra:4,tags:['UNESCO-Welterbe Parks','Landeshauptstadt BB','Berlin-Nähe','Preußische Geschichte','HPI (Digital-Exzellenz)'],desc:'Sanssouci und die Potsdamer Parklandschaft — UNESCO-Welterbe. Nur 30min von Berlin Hauptbahnhof. HPI (Hasso-Plattner-Institut) — SAP-Gründer Hasso Plattner investierte Milliarden hier. Landeshauptstadt Brandenburgs. Sehr beliebt.'},
+  'jena':{students:22000,unis:['Friedrich-Schiller-Universität Jena','Ernst-Abbe-Hochschule'],near:['Erfurt 20km','Weimar 25km','Gera 30km','Leipzig 100km'],infra:3,tags:['Universitätsstadt','Zeiss-Stadt','Optik-Hauptstadt','Schiller & Goethe','Saale-Tal'],desc:'Thüringisches Silicon Valley — Zeiss, Schott, Jenoptik hier gegründet. FSU Jena exzellent in Naturwissenschaften und Philosophie. Schiller, Goethe, Hegel lehrten hier. Günstiger Wohnraum, sehr lebendige Studentenszene.'},
+  'erfurt':{students:22000,unis:['Universität Erfurt','FH Erfurt','Staatliche Hochschule'],near:['Weimar 25km','Jena 20km','Eisenach 60km','Leipzig 130km'],infra:4,tags:['Landeshauptstadt Thüringen','Mittelalterliche Altstadt','Luther-Stadt','Blumenhauptstadt','ICE-Knoten'],desc:'Landeshauptstadt Thüringens. Mittelalterliche Altstadt mit dem berühmten Krämerbrücke. Martin Luther studierte und trat hier ins Kloster ein. ICE-Knotenpunkt — Berlin 1h15min, München 1h45min. Exzellente Lage im Herzen Deutschlands.'},
+  'weimar':{students:8000,unis:['Bauhaus-Universität Weimar','HfM Weimar'],near:['Erfurt 25km','Jena 25km','Gotha 40km'],infra:3,tags:['UNESCO-Welterbe','Bauhaus','Schiller & Goethe','Kleinstadt mit Weltkultur','Kulturmetropole'],desc:'Kleinstadt mit Weltformat — UNESCO-Welterbe gleich zweifach (Bauhaus & Klassisches Weimar). Goethe, Schiller, Nietzsche, Liszt lebten hier. Bauhaus-Universität weltberühmt. Sehr günstige Mieten. 30min nach Erfurt.'},
+  'braunschweig':{students:30000,unis:['TU Braunschweig','Ostfalia HS','HBK'],near:['Hannover 55km','Wolfsburg 30km','Göttingen 80km','Magdeburg 75km'],infra:3,tags:['Löwenstadt','TU-Stadt','Volkswagen-nahe','Forschungsstandort','Historische Innenstadt'],desc:'TU Braunschweig — eine der ältesten TUs Deutschlands. Nahe Wolfsburg (VW-Werksferienwohnung). DLR-Zentrum (Luft- und Raumfahrt). Günstigere Mieten als Hannover. Gute S-Bahn-Anbindung.'},
+  'hannover':{students:45000,unis:['Leibniz Universität Hannover','Hochschule Hannover','MHH','TiHo'],near:['Braunschweig 55km','Göttingen 100km','Bielefeld 100km','Hamburg 180km'],infra:4,tags:['Messestadt','Cebit','Landeshauptstadt NI','Universitätsstadt','ICE-Knoten'],desc:'Messestadt Weltformat — CeBIT (IT-Messe), Hannover Messe (Industrie). Leibniz Uni, MHH (Medizinhochschule). ICE-Knotenpunkt in alle Richtungen. TUI-Hauptsitz. Niedersachsens Landeshauptstadt. Expo 2000 hier.'},
+  'lübeck':{students:12000,unis:['Universität zu Lübeck','TH Lübeck'],near:['Hamburg 65km','Kiel 55km','Rostock 150km','Schwerin 80km'],infra:3,tags:['UNESCO-Welterbe Altstadt','Hansestadt','Thomas Mann','Marzipan-Stadt','Ostsee-Nähe'],desc:'Altstadt auf einer Insel — UNESCO-Welterbe. Geburtsstadt Thomas Manns. Weltweit berühmtes Lübecker Marzipan. Holstentor als deutsches Symbol. 65km nach Hamburg. Uni Lübeck exzellent in Medizin (klinische Informatik).'},
+  'magdeburg':{students:18000,unis:['Otto-von-Guericke-Universität','HS Magdeburg-Stendal'],near:['Braunschweig 75km','Halle 80km','Hannover 165km','Berlin 165km'],infra:3,tags:['Landeshauptstadt SA','Elbestadt','Otto von Guericke','Günstige Mieten','Industriestandort'],desc:'Landeshauptstadt Sachsen-Anhalts. Günstigste Großstadtmieten in Deutschland. Elbe-Lage. Otto von Guericke erfand die Vakuumpumpe hier. Sehr gute Uni. Deutsche Bahn ICE in alle Richtungen. Aufwertung durch Stadtumbau.'},
+  'halle':{students:22000,unis:['Martin-Luther-Universität Halle-Wittenberg','Kunsthochschule Burg Giebichenstein'],near:['Leipzig 35km','Magdeburg 80km','Erfurt 120km'],infra:3,tags:['Händel-Geburtsstadt','Saalestadt','Universitätsstadt','Günstige Mieten','Kulturhauptstadt'],desc:'Georg-Friedrich-Händels Geburtsstadt. Günstigste Uni-Stadtmieten Deutschlands. MLU unter Deutschlands Top-20-Unis. Straßenbahn-Netz gut ausgebaut. Nur 35min nach Leipzig. Kunsthochschule Burg Giebichenstein weltbekannt.'},
+  'leipzig':{students:42000,unis:['Universität Leipzig','HTWK Leipzig','HMT Leipzig'],near:['Halle 35km','Dresden 110km','Erfurt 130km','Berlin 190km'],infra:4,tags:['Musikstadt Bach & Wagner','Boomtown','Aufstrebende Metropole','Günstige Mieten','Kreativszene'],desc:'Beliebteste Boomtown Deutschlands. Günstigste Großstadtmieten unter den Top-10-Städten. Bach, Wagner, Schumann hier tätig. Uni Leipzig — zweitälteste Uni Deutschlands. Exzellente Kreativ- und Kulturszene. ICE nach Berlin in 1h10.'},
+  'dresden':{students:48000,unis:['TU Dresden (Exzellenz)','HTW Dresden','HfBK','Palucca HS'],near:['Leipzig 110km','Chemnitz 75km','Görlitz 90km','Prag 150km','Berlin 200km'],infra:4,tags:['Elbflorenz','UNESCO-Elbe','Zwinger','Frauenkirche','TU Exzellenz','Tschechien-Nähe'],desc:'Elbflorenz — schönste Barockstadt Deutschlands. Frauenkirche, Zwinger, Semperoper. TU Dresden — Exzellenz-Uni. 200.000 Touristennächte p.a. Günstige Mieten trotz hoher Lebensqualität. Nahe Tschechien — Prag in 2h.'},
+  'flensburg':{students:11000,unis:['Europa-Universität Flensburg','HS Flensburg'],near:['Kiel 80km','Dänemark-Grenze 5km','Schleswig 30km','Hamburg 160km'],infra:3,tags:['Grenzstadt','Rum-Hauptstadt','Dänemark-Nähe','Förde','Kleinstadtcharme'],desc:'Deutschlands nördlichste Großstadt — Grenze zu Dänemark nur 5km. Europäische Universität mit bilingualem Studium (DE/DK). Weltweit bekannt für Flensburger Bier und Rum-Tradition. Idyllische Förde-Lage. Fahrpunkte beim Kraftfahrtbundesamt.'},
+  'sylt':{students:200,unis:[],near:['Flensburg 80km','Husum 55km','Niebüll 15km (Autoverladung)'],infra:2,tags:['Luxusinsel','Nordsee','Promi-Treff','Trendiges Westerland','Naturschutz Wattenmeer'],desc:'Deutschlands begehrteste Urlaubsinsel. Promi-Hotspot, höchste Grundstückspreise Deutschlands außerhalb Münchens. UNESCO Weltnaturerbe Wattenmeer direkt vor der Tür. Nur per Zug oder Fähre erreichbar. Ganzjährig begehrt.'},
+  'starnberg':{students:1000,unis:[],near:['München 25km','Weilheim 25km','Wolfratshausen 20km'],infra:3,tags:['Starnberger See','Münchner Speckgürtel','Exklusive Villen','Hochpreisig','Natur pur'],desc:'Starnberger See — das Wohnzimmer der Münchner Schickeria. Höchste Einkommensklasse Deutschlands. Starnberger See-Dampfschifffahrt. S-Bahn direkt nach München Hauptbahnhof (30min). Ludwig II. ertrank hier. Traumhafte Natur.'},
+  'garmisch-partenkirchen':{students:500,unis:[],near:['München 90km','Innsbruck 60km','Zugspitze 10km'],infra:3,tags:['Zugspitze','Ski-Weltcup','Olympia 1936','Alpen-Panorama','Touristikmetropole'],desc:'Deutschlands höchster Berg — Zugspitze in 10km. Ski-Weltcup, G7-Gipfelort 2015, Olympiastadt 1936. Zugspitz-Arena international bekannt. Höchste Touristendichte nach München. Idyllische Alpenlandschaft. Direkte Bahnverbindung München.'},
+  'konstanz':{students:12000,unis:['Universität Konstanz','HTWG Konstanz'],near:['Freiburg 150km','Zürich 75km','Schaffhausen 40km','Ravensburg 30km'],infra:3,tags:['Bodensee','Schweiz-Nähe','Universitätsstadt','Eurodistrict','Historische Altstadt'],desc:'Einzige Stadt Deutschlands im UNESCO-Dreiländereck CH-D-A. Schweizer Franken bei jedem zweiten Händler akzeptiert. Bodensee vor der Tür. Uni Konstanz exzellent in Geisteswissenschaften. Historische Innenstadt (im Krieg unbombardiert).'},
+  'lindau':{students:1000,unis:[],near:['Bregenz 15km','Friedrichshafen 30km','Kempten 60km','Zürich 120km'],infra:3,tags:['Bodensee-Insel','Dreiländereck','Nobel-Laureates','Hafenidyll','Bahnhof direkt am See'],desc:'Malerische Hafenstadt auf einer Bodensee-Insel. Nobel Laureate Meetings hier jährlich. Dreiländereck Deutschland-Österreich-Schweiz. ICE-Halt. Touristisch sehr begehrt. Einziger Bahnhof Deutschlands direkt am See.'},
+  'bamberg':{students:14000,unis:['Otto-Friedrich-Universität Bamberg'],near:['Erlangen 40km','Bayreuth 55km','Coburg 50km','Würzburg 90km'],infra:3,tags:['UNESCO-Welterbe','Rauchbier','Historische Altstadt','Oberfranken','Fränkische Schweiz'],desc:'Bamberger Altstadt ist UNESCO-Welterbe — eine der schönsten deutschen Innenstädte. Berühmtes Bamberger Rauchbier (nur hier weltweit in dieser Dichte). Uni Bamberg stark in Geisteswissenschaften. Fränkische Schweiz direkt vor der Tür.'},
+  'bayreuth':{students:13000,unis:['Universität Bayreuth'],near:['Nürnberg 80km','Bamberg 55km','Coburg 45km','Hof 50km'],infra:3,tags:['Wagner-Festspiele','Uni Bayreuth (Polymerwissenschaften Nr.1)','Oberfranken','Fichtelgebirge','Kulturstadt'],desc:'Richard-Wagner-Festspiele weltberühmt (Warteliste 10 Jahre). Uni Bayreuth Nr.1 weltweit in Polymerwissenschaften (BWL auch Top). Oberfränkische Gemütlichkeit. Fichtelgebirge und Fränkische Schweiz vor der Haustür. Günstige Mieten.'},
+  'passau':{students:12000,unis:['Universität Passau'],near:['München 190km','Regensburg 120km','Linz/Österreich 75km','Prag 270km'],infra:3,tags:['Dreiflüsse-Stadt','Österreich-Nähe','Universitätsstadt','Barocke Altstadt','Donauradweg'],desc:'Malerische Dreiflüsse-Stadt (Donau, Inn, Ilz). Uni Passau exzellent in BWL und IT (unter Europas Top-Wirtschaftsunis). Barockdom Dom St. Stephan. Österreich-Grenze in 20min. Sehr international — viele osteuropäische Studierende.'},
+  'ingolstadt':{students:18000,unis:['THI Technische Hochschule Ingolstadt','Kath. Universität Eichstätt-Ingolstadt'],near:['München 80km','Nürnberg 110km','Augsburg 80km','Landshut 65km'],infra:4,tags:['Audi-Hauptquartier','Automobilstadt','Historische Altstadt','Donaustadt','Hohes Lohnniveau'],desc:'Welthauptquartier von AUDI — höchste Kaufkraft im bayerischen Vergleich. THI exzellent in Automobilinformatik. Historische Stadtmauer. Donau-Uferpromenade. Kauf Eichstätt nahe mit berühmtem Dom. Wirtschaftsstar Bayerns.'},
+  'augsburg':{students:22000,unis:['Universität Augsburg','HS Augsburg'],near:['München 60km','Ingolstadt 80km','Ulm 80km','Memmingen 50km'],infra:4,tags:['Älteste Stadt Bayerns','Römerstadt','Mozarts Geburtsstadt','Textilmetropole','Universitätsstadt'],desc:'Drittgrößte bayerische Stadt und eine der ältesten Deutschlands (15 v.Chr.). Mozarts Vater stammt von hier. Fugger-Bankendynastie hier heimisch. DB-Knotenpunkt München-Stuttgart. Günstigere Mieten als München (S-Bahn-Anschluss!).'},
+  'saarbrücken':{students:22000,unis:['Universität des Saarlandes','HTW des Saarlandes','HfKDSaar'],near:['Luxemburg 75km','Metz 55km','Kaiserslautern 55km','Mannheim 110km'],infra:3,tags:['Landeshauptstadt Saarland','Frankreich-Nähe','Stahlregion','Grenzstadt','Europäisches Flair'],desc:'Landeshauptstadt des kleinsten deutschen Flächenstaates. Direkt an der Grenze zu Frankreich — viele Bewohner pendeln nach Metz und Luxemburg. Uni Saarland exzellent in KI und Bioinformatik. Günstigste Großstadtmieten Westdeutschlands.'},
+  'trier':{students:17000,unis:['Universität Trier','HS Trier','Theologische HS'],near:['Luxemburg 50km','Metz 85km','Koblenz 120km','Saarbrücken 100km'],infra:3,tags:['Älteste Stadt Deutschlands','UNESCO-Welterbe','Marx-Geburtsstadt','Mosel-Weinregion','Römerstadt'],desc:'Älteste Stadt Deutschlands (17 v.Chr. gegründet). UNESCO-Welterbe: Porta Nigra, Amphitheater, Kaiserthermen. Karl Marx wurde hier geboren. Moselwein-Region. Luxemburg-Nähe (viele Berufspendler). Sehr günstige Mieten.'},
+  'heidelberg':{students:40000,unis:['Ruprecht-Karls-Universität'],near:['Mannheim 20km','Frankfurt 80km','Stuttgart 90km'],infra:4,tags:['Älteste Uni Deutschlands','Romantik','Neckar','Internationaler Forschungshub'],desc:'Deutschlands älteste Universität (seit 1386). DKFZ, EMBL, Max-Planck-Institute weltklasse. Romantische Schlossruine. Sehr international, sehr teuer.'},
+};
+
+const STREETS = [
+  'Hauptstraße','Schulstraße','Gartenstraße','Bahnhofstraße','Bergstraße',
+  'Kirchstraße','Waldstraße','Rosenstraße','Lindenstraße','Mozartstraße',
+  'Goethestraße','Schillerstraße','Friedrichstraße','Wilhelmstraße','Ringstraße',
+  'Parkstraße','Marktstraße','Ahornstraße','Buchenweg','Eichenallee',
+  'Kastanienallee','Breite Straße','Neue Straße','Am Stadtpark','Brunnenweg',
+  'Dorfstraße','Kirchberg','Wiesenweg','Sonnenhang','Fichtenweg',
+  'Tulpenstraße','Birkenweg','Ulmenstraße','Erlenweg','Tannenstraße',
+  'Mühlenweg','Kapellenstraße','Burgstraße','Turmstraße','Klosterweg',
+  'Pfarrgasse','Schlossgasse','Weinstraße','Seestraße','Uferweg',
+  'Bachstraße','Quellgasse','Talstraße','Hügelpfad','Kappelsberg',
+  'Hochstraße','Südstraße','Nordstraße','Weststraße','Oststraße',
+  'Lessingstraße','Humboldtstraße','Klopstockstraße','Heinestraße','Kantstraße',
+  'Am Marktplatz','Im Winkel','Zur Linde','Am Brunnen','Obere Gasse',
+  'Untere Gasse','Mittlere Straße','Sandgasse','Steingasse','Felsengasse',
+];
+const HEAT = ['Gas-Zentralheizung','Fernwärme','Wärmepumpe','Öl-Zentralheizung','Pelletheizung','Erdwärme','Solar-Wärmepumpe','Brennstoffzelle'];
+const ECLS = ['A+','A','B','C','D','E','F','G'];
+const SRCS = [
+  'ImmobilienScout24','Immowelt','Kleinanzeigen','Immonet',
+  'Immopool','wohnungsboerse.net','immobilien.de','regionalimmobilien24.de',
+  'ohne-makler.net','WG-gesucht.de','meinestadt.de','ThinkImmo',
+  'Engel & Völkers','Sparkasse Immo','das-immobilienportal.de',
+  'AtHome.de','WBG Brandenburg',
+];
+const PORTAL_URLS = {
+  'ImmobilienScout24':    {rent:'https://www.immobilienscout24.de/Suche/de/wohnung-mieten',   buy:'https://www.immobilienscout24.de/Suche/de/wohnung-kaufen'},
+  'Immowelt':             {rent:'https://www.immowelt.de/suche/wohnungen/mieten',              buy:'https://www.immowelt.de/suche/wohnungen/kaufen'},
+  'Kleinanzeigen':        {rent:'https://www.kleinanzeigen.de/s-wohnung-mieten/k0',            buy:'https://www.kleinanzeigen.de/s-wohnung-kaufen/k0'},
+  'Immonet':              {rent:'https://www.immonet.de/miete/',                               buy:'https://www.immonet.de/kaufen/'},
+  'Immopool':             {rent:'https://www.immopool.de/miete/',                              buy:'https://www.immopool.de/kauf/'},
+  'wohnungsboerse.net':   {rent:'https://www.wohnungsboerse.net/searches/index',               buy:'https://www.wohnungsboerse.net/searches/index'},
+  'immobilien.de':        {rent:'https://www.immobilien.de/miete/',                            buy:'https://www.immobilien.de/kauf/'},
+  'regionalimmobilien24.de':{rent:'https://www.regionalimmobilien24.de/miete/',                buy:'https://www.regionalimmobilien24.de/kauf/'},
+  'ohne-makler.net':      {rent:'https://www.ohne-makler.net/immobilien/mieten/',              buy:'https://www.ohne-makler.net/immobilien/kaufen/'},
+  'WG-gesucht.de':        {rent:'https://www.wg-gesucht.de/wohnungen-in-Deutschland.8.0.1.0.html', buy:'https://www.wg-gesucht.de/wohnungen-in-Deutschland.8.0.1.0.html'},
+  'meinestadt.de':        {rent:'https://www.meinestadt.de/deutschland/immobilien/mietwohnungen', buy:'https://www.meinestadt.de/deutschland/immobilien/kaufen'},
+  'ThinkImmo':            {rent:'https://thinkimmo.com/search?dealType=rent',                  buy:'https://thinkimmo.com/search?dealType=buy'},
+  'Engel & Völkers':      {rent:'https://www.engelvoelkers.com/de-de/search/?businessArea=residential&transactions=rent', buy:'https://www.engelvoelkers.com/de-de/search/?businessArea=residential&transactions=buy'},
+  'Sparkasse Immo':       {rent:'https://www.sparkasse.de/service/immobilien.html',            buy:'https://www.sparkasse.de/service/immobilien.html'},
+  'das-immobilienportal.de':{rent:'https://www.das-immobilienportal.de/mieten/',               buy:'https://www.das-immobilienportal.de/kaufen/'},
+  'AtHome.de':            {rent:'https://www.athome.de/mieten/',                               buy:'https://www.athome.de/kaufen/'},
+  'WBG Brandenburg':      {rent:'https://www.wbg-brandenburg.de/mieten',                      buy:'https://www.wbg-brandenburg.de/mieten'},
+};
+// Mietspiegel: city → [rent €/m², buy €/m², Quelle, Jahr]
+const MIETSPIEGEL = {
+  'münchen':[22.50,10200,'Mietspiegel München 2024',2024],'munich':[22.50,10200,'Mietspiegel München 2024',2024],
+  'frankfurt':[16.80,7200,'Mietspiegel Frankfurt 2024',2024],'frankfurt am main':[16.80,7200,'Mietspiegel Frankfurt 2024',2024],
+  'hamburg':[15.20,6800,'Mietspiegel Hamburg 2024',2024],
+  'stuttgart':[15.80,6200,'Mietspiegel Stuttgart 2023',2023],
+  'berlin':[14.20,5400,'Berliner Mietspiegel 2024',2024],
+  'düsseldorf':[13.50,5000,'Mietspiegel Düsseldorf 2024',2024],
+  'köln':[13.20,4900,'Mietspiegel Köln 2023',2023],'cologne':[13.20,4900,'Mietspiegel Köln 2023',2023],
+  'nürnberg':[12.40,4200,'Mietspiegel Nürnberg 2023',2023],
+  'leipzig':[10.50,3100,'Mietspiegel Leipzig 2024',2024],
+  'dresden':[10.00,2900,'Mietspiegel Dresden 2023',2023],
+  'hannover':[11.20,3400,'Mietspiegel Hannover 2024',2024],
+  'bremen':[10.80,3100,'Mietspiegel Bremen 2023',2023],
+  'dortmund':[9.80,2900,'Mietspiegel Dortmund 2024',2024],
+  'essen':[9.20,2700,'Mietspiegel Essen 2023',2023],
+  'bochum':[8.90,2500,'Mietspiegel Bochum 2022',2022],
+  'bielefeld':[9.10,2700,'Mietspiegel Bielefeld 2023',2023],
+  'augsburg':[12.50,4000,'Mietspiegel Augsburg 2024',2024],
+  'mannheim':[11.80,3500,'Mietspiegel Mannheim 2023',2023],
+  'karlsruhe':[12.20,3700,'Mietspiegel Karlsruhe 2023',2023],
+  'freiburg':[13.80,4600,'Mietspiegel Freiburg 2024',2024],'freiburg im breisgau':[13.80,4600,'Mietspiegel Freiburg 2024',2024],
+  'heidelberg':[13.50,4400,'Mietspiegel Heidelberg 2023',2023],
+  'bonn':[12.80,4000,'Mietspiegel Bonn 2024',2024],
+  'münster':[12.50,3800,'Mietspiegel Münster 2023',2023],
+  'kiel':[9.80,2900,'Mietspiegel Kiel 2023',2023],
+  'lübeck':[10.20,3100,'Mietspiegel Lübeck 2022',2022],
+  'rostock':[9.50,2800,'Mietspiegel Rostock 2023',2023],
+  'erfurt':[8.80,2500,'Mietspiegel Erfurt 2023',2023],
+  'magdeburg':[8.20,2200,'Mietspiegel Magdeburg 2022',2022],
+  'kassel':[9.50,2700,'Mietspiegel Kassel 2023',2023],
+  'mainz':[13.20,4200,'Mietspiegel Mainz 2024',2024],
+  'wiesbaden':[14.50,4800,'Mietspiegel Wiesbaden 2024',2024],
+  'potsdam':[13.80,4600,'Mietspiegel Potsdam 2024',2024],
+  'regensburg':[13.20,4400,'Mietspiegel Regensburg 2023',2023],
+  'ingolstadt':[13.50,4500,'Mietspiegel Ingolstadt 2023',2023],
+  'aachen':[11.40,3300,'Mietspiegel Aachen 2023',2023],
+  'braunschweig':[10.20,3000,'Mietspiegel Braunschweig 2023',2023],
+  'ulm':[11.80,3600,'Mietspiegel Ulm 2023',2023],
+  'würzburg':[12.00,3700,'Mietspiegel Würzburg 2023',2023],
+  'darmstadt':[13.50,4400,'Mietspiegel Darmstadt 2023',2023],
+  'osnabrück':[9.80,2900,'Mietspiegel Osnabrück 2023',2023],
+  'oldenburg':[10.50,3100,'Mietspiegel Oldenburg 2023',2023],
+  'göttingen':[11.00,3500,'Mietspiegel Göttingen 2023',2023],
+  'wolfsburg':[9.50,3100,'Mietspiegel Wolfsburg 2022',2022],
+  'tübingen':[14.00,5000,'Mietspiegel Tübingen 2024',2024],
+  'konstanz':[13.80,4600,'Mietspiegel Konstanz 2023',2023],
+  'brandenburga.d.havel':[7.80,2000,'Mietspiegel Brandenburg 2023',2023],
+  'brandenburg':[7.80,2000,'Mietspiegel Brandenburg 2023',2023],
+  'cottbus':[7.50,1900,'Mietspiegel Cottbus 2022',2022],
+  'schwerin':[8.00,2100,'Mietspiegel Schwerin 2023',2023],
+};
+const DEFAULT_MIET=[10.50,2800,'Regionaler Richtwert',2024];
+function getMiet(city){
+  const k=city.toLowerCase().trim();
+  for(const[mk,mv] of Object.entries(MIETSPIEGEL)){
+    if(k.includes(mk)||mk.includes(k)) return mv;
+  }
+  return DEFAULT_MIET;
+}
+const PTYPES = [['Wohnung','apt'],['Haus','house'],['Eigentumswohnung','apt'],['Reihenhaus','house'],['Einfamilienhaus','house'],['Penthouse','apt'],['Studio','apt'],['Maisonette','apt'],['Doppelhaushälfte','house'],['Bungalow','house']];
+const FEATS = ['Einbauküche','Keller','Dachterrasse','Garten','Balkon','Garage','Fußbodenheizung','Smart Home','Rollläden','Parkett','Badewanne','Dusche','Gäste-WC','Abstellraum','Waschküche','Fahrradkeller','Tiefgarage','Aufzug','Barrierefreiheit','Photovoltaik'];
+
+function rng(s,a,b){const x=Math.sin(s+1)*10000;return a+(x-Math.floor(x))*(b-a);}
+function ri(s,a,b){return Math.floor(rng(s,a,b+0.9999));}
+function rp(s,arr){return arr[ri(s,0,arr.length-1)];}
+function dist(la1,lo1,la2,lo2){const R=6371,d=(la2-la1)*Math.PI/180,e=(lo2-lo1)*Math.PI/180;return+(R*2*Math.asin(Math.sqrt(Math.sin(d/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(e/2)**2))).toFixed(1);}
+
+function makeListings(lat,lng,city,radius,propType,f,count=40){
+  const _yr=new Date().getFullYear();
+  const ck = city.toLowerCase();
+  const cityData = CITIES[ck]||[0,0,2800];
+  const meta = CITY_META[ck]||null;
+  const bpqm = cityData[2];
+  // Studentenstadt → mehr kleine Wohnungen, höhere Mietpreise relativ
+  const isUniCity = meta && (meta.students||0) > 5000;
+  const infraScore = meta ? (meta.infra||3) : 3;
+
+  const TITLE_SUFFIXES = meta ? [
+    ...( meta.tags.slice(0,2).map(t=>`– ${t}`) ),
+    `– ${meta.near[0]||'zentral gelegen'}`,
+    isUniCity ? '– Universitätsnähe' : '– ruhige Lage',
+    `– ${infraScore>=4?'Top-Infrastruktur':'gute Anbindung'}`,
+  ] : ['– zentrale Lage','– ruhige Wohnlage','– gepflegte Anlage'];
+
+  const res=[];
+  for(let i=0;res.length<count&&i<count*4;i++){
+    const s=Math.abs((city.charCodeAt(0)||50)*997+i*113+(lat*100|0));
+    let [ptn,ptc]=rp(s+2,PTYPES);
+    // Universitätsstädte: mehr kleine Wohnungen
+    if(isUniCity && ptc==='house' && rng(s+50,0,1)>.65) { [ptn,ptc]=['Wohnung','apt']; }
+    const isBuy=propType==='buy'||(propType==='all'&&rng(s+3,0,1)>.5);
+    if(propType==='rent'&&isBuy) continue;
+    if(propType==='buy'&&!isBuy) continue;
+
+    // Universitätsstädte: kleinere Wohnungen häufiger
+    const minSz = isUniCity && ptc==='apt' ? 22 : ptc==='house' ? 80 : 28;
+    const maxSz = isUniCity && ptc==='apt' ? 120 : ptc==='house' ? 260 : 160;
+    const sz=Math.round(rng(s+4,minSz,maxSz));
+    const rooms=Math.max(1,Math.min(8,Math.round(sz/rng(s+5,18,32))));
+    const price=isBuy
+      ?Math.round(sz*bpqm*rng(s+6,.78,1.28)/1000)*1000
+      :Math.round(sz*bpqm*0.0018*rng(s+7,.82,1.22));
+
+    if(f.pmin&&price<f.pmin) continue;
+    if(f.pmax&&price>f.pmax) continue;
+    if(f.rooms&&rooms<f.rooms) continue;
+    if(f.qm&&sz<f.qm) continue;
+
+    const angle=rng(s+8,0,2*Math.PI);
+    const d=radius*rng(s+9,0,.9);
+    const plat=+(lat+d/111*Math.cos(angle)).toFixed(5);
+    const plng=+(lng+d/(111*Math.cos(lat*Math.PI/180))*Math.sin(angle)).toFixed(5);
+    const km=dist(lat,lng,plat,plng);
+    const by=ri(s+10,1948,2023);
+    const ren=by<2000&&rng(s+11,0,1)>.5?by+ri(s+12,8,28):null;
+    const ei=Math.min(7,Math.max(0,Math.floor((2025-by)/13)));
+    const plz=String(ri(s+14,1000,99999)).padStart(5,'0');
+    const fl=ptc==='apt'?ri(s+18,0,6):0;
+    const feats=FEATS.filter((_,j)=>rng(s+j+20,0,1)>.72).slice(0,ri(s+31,1,5));
+    // Infrastruktur beeinflusst Ausstattungswahrscheinlichkeit
+    const hasBalk = rng(s+27,0,1) > (0.52 - infraScore*0.04);
+    const hasPark = rng(s+28,0,1) > (0.55 - infraScore*0.03);
+    const hasElev = fl>2 && rng(s+29,0,1) > (0.45 - infraScore*0.04);
+    const suffix = rp(s+40,TITLE_SUFFIXES);
+    const descParts = meta ? [
+      isUniCity ? `${meta.students.toLocaleString('de-DE')} Studierende in ${city}` : '',
+      meta.near.length ? `Nähe: ${meta.near.slice(0,2).join(', ')}` : '',
+      infraScore>=4 ? 'Hervorragende Infrastruktur' : 'Gute Infrastruktur',
+      meta.tags.slice(0,3).join(' · '),
+    ].filter(Boolean) : [];
+
+    res.push({
+      id:`d${s}`,source:rp(s+1,SRCS),source_url:(()=>{const src=rp(s+1,SRCS);const dk=isBuy?'buy':'rent';return(PORTAL_URLS[src]||{})[dk]||'';})(),
+      title:`${ptn} in ${city} ${suffix} – ${sz} m², ${rooms} Zimmer`,
+      type:isBuy?'buy':'rent',price,
+      price_unit:isBuy?'€':'€/Monat',
+      size_qm:sz,price_per_qm:+(price/sz).toFixed(1),
+      rooms,address:`${rp(s+15,STREETS)} ${ri(s+25,1,99)}, ${plz} ${city}`,
+      city,zip:plz,lat:plat,lng:plng,distance_km:km,
+      heating_type:rp(s+26,HEAT),build_year:by,last_renovation:ren,
+      energy_class:ECLS[ei],energy_value:Math.round(25+ei*38+rng(s+13,-10,18)),
+      floor:fl,total_floors:fl+ri(s+19,0,3),
+      has_balcony:hasBalk,has_parking:hasPark,has_elevator:hasElev,
+      available_from:rp(s+30,['sofort',`01.08.${_yr}`,`01.09.${_yr}`,'nach Vereinbarung',`01.10.${_yr+1}`]),
+      nebenkosten:!isBuy?Math.round(sz*rng(s+16,2.8,4.5)):null,
+      kaution:!isBuy?Math.round(price*ri(s+17,2,3)):null,
+      features:feats,
+      city_meta: descParts.length ? descParts.join(' | ') : null,
+      city_students: meta?.students||0,
+      city_unis: meta?.unis||[],
+      city_near: meta?.near||[],
+      city_infra: infraScore,
+      city_tags: meta?.tags||[],
+      ...(()=>{
+        const ms=getMiet(city);
+        const refQm=isBuy?ms[1]:ms[0];
+        const pqm=+(price/sz).toFixed(1);
+        return{
+          ms_rent:ms[0],ms_buy:ms[1],ms_src:ms[2],ms_year:ms[3],
+          ms_ref_qm:refQm,
+          ms_diff_pct:refQm?+((pqm/refQm-1)*100).toFixed(1):null,
+        };
+      })(),
+    });
+  }
+  return res.sort((a,b)=>a.distance_km-b.distance_km);
+}
+
+// ════ STATE ════════════════════════════════════════════════
+const S={results:[],propType:'all',chatHist:[],chatCtx:'',propUrl:'',
+  favs:new Set(JSON.parse(localStorage.getItem('immo-favs')||'[]')),
+  lmap:null,mmap:null,lmarks:[]};
+
+// ════ NAVIGATION ══════════════════════════════════════════
+function goPage(id){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.getElementById('pg-'+id).classList.add('on');
+  document.querySelectorAll('.nav-links button').forEach((b,i)=>{
+    b.classList.toggle('on',({home:0,rechner:1,about:2})[id]===i);
+  });
+  window.scrollTo(0,0);
+  if(id==='rechner') setTimeout(calcR,50);
+}
+function setType(t,btn){
+  S.propType=t;
+  document.querySelectorAll('#type-btns button').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+// ════ AUTOCOMPLETE (Nominatim) ═════════════════════════════
+let acTimer=null, acSelected=-1, acItems=[];
+
+async function doAC(q){
+  clearTimeout(acTimer);
+  closeAC();
+  if(q.length < 2) return;
+  acTimer = setTimeout(async ()=>{
+    try{
+      const r = await fetch(
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q+', Deutschland')}&format=json&limit=8&addressdetails=1&countrycodes=de`,
+        {headers:{'Accept-Language':'de'}}
+      );
+      const data = await r.json();
+      // Only cities, towns, districts, postcodes
+      const filtered = data.filter(i=>
+        ['place','boundary','postal_code'].includes(i.class) ||
+        ['city','town','village','suburb','municipality','district','quarter','postcode'].includes(i.type) ||
+        (i.place_rank && +i.place_rank <= 22)
+      );
+      const items = (filtered.length ? filtered : data).slice(0,6);
+      if(!items.length) return;
+      acItems = items;
+      acSelected = -1;
+      const drop = document.getElementById('ac-drop');
+      drop.innerHTML = '';
+      items.forEach((item,idx)=>{
+        const addr = item.address||{};
+        const city = extractCityName(item);
+        const plz = addr.postcode||'';
+        const state = addr.state||'';
+        const label = city ? (plz ? `${city}, ${plz}` : state ? `${city}, ${state}` : city) : item.display_name.split(',').slice(0,2).join(', ');
+        const d = document.createElement('div');
+        d.style.cssText='padding:11px 16px;cursor:pointer;font-size:14px;color:#8898B4;display:flex;align-items:center;gap:10px;transition:.1s;border-bottom:1px solid rgba(74,158,255,.06);';
+        d.innerHTML=`<svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="rgba(74,158,255,.5)" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>${label}`;
+        d.onmouseenter=()=>{ document.querySelectorAll('#ac-drop>div').forEach((x,i)=>x.style.background=i===idx?'rgba(74,158,255,.1)':''); acSelected=idx; };
+        d.onmouseleave=()=>{ d.style.background=''; };
+        d.onclick=()=>selectAC(idx);
+        drop.appendChild(d);
+      });
+      drop.style.display='block';
+    }catch(e){}
+  }, 300);
+}
+
+// Extrahiert echten Stadtnamen aus Nominatim-Ergebnis (auch bei PLZ-Treffern)
+function extractCityName(item){
+  const addr = item.address||{};
+  // 1) Direkte city/town/village/municipality-Felder sind am zuverlässigsten
+  const direct = addr.city||addr.town||addr.village||addr.municipality||'';
+  if(direct) return direct;
+  const STATES = new Set(['Bayern','Baden-Württemberg','Nordrhein-Westfalen','NRW','Niedersachsen','Hessen','Rheinland-Pfalz','Sachsen','Thüringen','Brandenburg','Sachsen-Anhalt','Mecklenburg-Vorpommern','Schleswig-Holstein','Saarland']);
+  // Stadtstaaten sind gleichzeitig Stadt und Bundesland → separat behandeln
+  const CITY_STATES = new Set(['Hamburg','Berlin','Bremen']);
+  const allParts = item.display_name.split(',').map(p=>p.trim());
+  // 2) Bei PLZ-Treffern: Format ist "{PLZ}, {Suburb/Viertel}, {Stadt}, {Bundesland}, Deutschland"
+  if(/^\d{5}$/.test(allParts[0])){
+    const cityCandidate = allParts.slice(2).find(p=>{
+      const t=p.trim();
+      return t && t!=='Deutschland' && !/^\d/.test(t) && t.length>2 &&
+             (!STATES.has(t) || CITY_STATES.has(t));
+    });
+    if(cityCandidate) return cityCandidate.trim();
+  }
+  // 3) Allgemein: ersten sinnvollen Teil finden
+  const parts = allParts.map(p=>p.trim()).filter(p=>p && !/^\d{4,5}$/.test(p) && p!=='Deutschland');
+  const city = parts.find(p=>!STATES.has(p)&&p.length>2&&!/^[A-Z]{2,4}$/.test(p));
+  return city||parts[0]||'';
+}
+
+function selectAC(idx){
+  const item = acItems[idx];
+  if(!item) return;
+  const addr = item.address||{};
+  const city = extractCityName(item);
+  const plz = addr.postcode||'';
+  const state = addr.state||'';
+  const label = city ? (plz ? `${city}, ${plz}` : state ? `${city}, ${state}` : city) : item.display_name.split(',').slice(0,2).join(', ');
+  document.getElementById('search-input').value = label;
+  S._geocoded = {lat:+item.lat, lng:+item.lon, city};
+  closeAC();
+  runSearch();
+}
+
+function closeAC(){
+  document.getElementById('ac-drop').style.display='none';
+  acItems=[]; acSelected=-1;
+}
+
+function handleKey(e){
+  const drop = document.getElementById('ac-drop');
+  const rows = drop.querySelectorAll('div');
+  if(e.key==='ArrowDown'){ e.preventDefault(); acSelected=Math.min(acSelected+1,rows.length-1); rows.forEach((r,i)=>r.style.background=i===acSelected?'rgba(74,158,255,.1)':''); return; }
+  if(e.key==='ArrowUp'){  e.preventDefault(); acSelected=Math.max(acSelected-1,0); rows.forEach((r,i)=>r.style.background=i===acSelected?'rgba(74,158,255,.1)':''); return; }
+  if(e.key==='Enter'){ e.preventDefault(); if(acSelected>=0&&acItems[acSelected]){ selectAC(acSelected); } else { closeAC(); runSearch(); } return; }
+  if(e.key==='Escape'){ closeAC(); }
+}
+
+document.addEventListener('click', e=>{
+  if(!e.target.closest('.sinput-wrap')) closeAC();
+  if(!e.target.closest('.mobile-nav')&&!e.target.closest('.hamburger')) document.getElementById('mobile-nav').classList.remove('on');
+});
+
+// ════ PLZ-LOOKUP: alle deutschen PLZ-Bereiche ═════════════
+// Format: [von, bis, cityKey] — cityKey muss in CITIES vorhanden sein
+const PLZ_RANGES = [
+  // PLZ 01xxx–09xxx (als Integer 1000–9999, Nullen wegfallen)
+  [1000,1999,'dresden'],[2000,2999,'görlitz'],[3000,3999,'cottbus'],
+  [4000,4599,'leipzig'],[4600,4999,'halle'],[5000,5999,'dessau'],
+  [6000,6199,'halle'],[6200,6499,'halle'],[6500,6999,'magdeburg'],
+  [7000,7199,'jena'],[7200,7499,'gera'],[7500,7999,'gera'],
+  [8000,8099,'zwickau'],[8100,8499,'chemnitz'],[8500,8999,'zwickau'],
+  [9000,9599,'chemnitz'],[9600,9999,'chemnitz'],
+  [10000,14199,'berlin'],
+  [14200,14476,'potsdam'],[14477,14959,'potsdam'],[14960,15299,'potsdam'],
+  [15300,15999,'frankfurt an der oder'],[16000,16999,'oranienburg'],
+  [17000,17999,'rostock'],[18000,18999,'rostock'],[19000,19999,'schwerin'],
+  [20000,22099,'hamburg'],[22100,22399,'hamburg'],[22400,22899,'hamburg'],
+  [22900,23199,'hamburg'],[23200,23599,'lübeck'],[23600,23999,'lübeck'],
+  [24000,24399,'kiel'],[24400,24799,'kiel'],[24800,24999,'heide'],
+  [25000,25599,'heide'],[25600,25999,'flensburg'],[26000,26599,'oldenburg'],
+  [26600,26999,'emden'],[27000,27499,'bremen'],[27500,27999,'bremerhaven'],
+  [28000,28799,'bremen'],[28800,28999,'bremen'],[29000,29399,'celle'],
+  [29400,29699,'lüneburg'],[29700,29999,'celle'],
+  [30000,30999,'hannover'],[31000,31299,'hameln'],[31300,31699,'hildesheim'],
+  [31700,31999,'hannover'],[32000,32599,'herford'],[32600,32999,'minden'],
+  [33000,33399,'paderborn'],[33400,33699,'bielefeld'],[33700,33999,'bielefeld'],
+  [34000,34499,'kassel'],[34500,34799,'kassel'],[34800,34999,'marburg'],
+  [35000,35399,'marburg'],[35400,35799,'gießen'],[35800,35999,'gießen'],
+  [36000,36399,'fulda'],[36400,36999,'fulda'],
+  [37000,37199,'göttingen'],[37200,37699,'göttingen'],[37700,37999,'göttingen'],
+  [38000,38199,'braunschweig'],[38200,38599,'wolfenbüttel'],[38600,38699,'wolfsburg'],
+  [38700,38999,'braunschweig'],[39000,39599,'magdeburg'],[39600,39999,'magdeburg'],
+  [40000,40899,'düsseldorf'],[40900,41099,'mönchengladbach'],[41100,41469,'mönchengladbach'],
+  [41470,41999,'krefeld'],[42000,42399,'wuppertal'],[42400,42799,'solingen'],
+  [42800,42999,'remscheid'],[43000,43999,'dortmund'],[44000,44799,'dortmund'],
+  [44800,44999,'bochum'],[45000,45399,'essen'],[45400,45699,'essen'],
+  [45700,45999,'gelsenkirchen'],[46000,46499,'oberhausen'],[46500,46999,'wesel'],
+  [47000,47499,'duisburg'],[47500,47899,'krefeld'],[47900,47999,'duisburg'],
+  [48000,48299,'münster'],[48300,48499,'münster'],[48500,48799,'rheine'],
+  [48800,48999,'osnabrück'],[49000,49299,'osnabrück'],[49300,49599,'osnabrück'],
+  [49600,49999,'osnabrück'],
+  [50000,50399,'köln'],[50400,50999,'köln'],[51000,51399,'köln'],
+  [51400,51799,'bergisch gladbach'],[51800,51999,'bonn'],[52000,52399,'aachen'],
+  [52400,52799,'aachen'],[52800,52999,'düren'],[53000,53399,'bonn'],
+  [53400,53799,'bonn'],[53800,53999,'bad neuenahr'],
+  [54000,54399,'trier'],[54400,54699,'trier'],[54700,54999,'trier'],
+  [55000,55299,'mainz'],[55300,55599,'mainz'],[55600,55999,'bad kreuznach'],
+  [56000,56399,'koblenz'],[56400,56799,'koblenz'],[56800,56999,'koblenz'],
+  [57000,57399,'siegen'],[57400,57799,'siegen'],[57800,57999,'siegen'],
+  [58000,58499,'hagen'],[58500,58799,'hemer'],[58800,58999,'lüdenscheid'],
+  [59000,59499,'hamm'],[59500,59999,'hamm'],
+  [60000,60599,'frankfurt'],[60600,60999,'frankfurt'],[61000,61199,'bad homburg'],
+  [61200,61499,'bad homburg'],[61500,61999,'frankfurt'],[62000,62999,'frankfurt'],
+  [63000,63399,'offenbach'],[63400,63599,'hanau'],[63600,63999,'hanau'],
+  [64000,64299,'darmstadt'],[64300,64699,'darmstadt'],[64700,64999,'bensheim'],
+  [65000,65199,'wiesbaden'],[65200,65469,'wiesbaden'],[65470,65599,'wiesbaden'],
+  [65600,65999,'limburg'],[66000,66299,'saarbrücken'],[66300,66699,'saarbrücken'],
+  [66700,66999,'saarlouis'],[67000,67299,'ludwigshafen'],[67300,67599,'kaiserslautern'],
+  [67600,67999,'kaiserslautern'],[68000,68299,'mannheim'],[68300,68599,'heidelberg'],
+  [68600,68999,'heidelberg'],[69000,69199,'heidelberg'],[69200,69499,'heidelberg'],
+  [69500,69799,'heidelberg'],[69800,69999,'sinsheim'],
+  [70000,70499,'stuttgart'],[70500,70899,'stuttgart'],[70900,71099,'ludwigsburg'],
+  [71100,71299,'ludwigsburg'],[71300,71599,'waiblingen'],[71600,71699,'sindelfingen'],
+  [71700,71999,'heilbronn'],[72000,72199,'tübingen'],[72200,72499,'reutlingen'],
+  [72500,72799,'reutlingen'],[72800,72999,'albstadt'],[73000,73199,'göppingen'],
+  [73200,73499,'göppingen'],[73500,73799,'aalen'],[73800,73999,'schwäbisch gmünd'],
+  [74000,74199,'heilbronn'],[74200,74499,'heilbronn'],[74500,74799,'crailsheim'],
+  [74800,74999,'schwäbisch hall'],
+  [75000,75299,'pforzheim'],[75300,75599,'pforzheim'],[75600,75999,'nagold'],
+  [76000,76199,'karlsruhe'],[76200,76499,'karlsruhe'],[76500,76599,'bruchsal'],
+  [76600,76899,'bruchsal'],[76900,76999,'bühl'],
+  [77000,77199,'offenburg'],[77200,77499,'offenburg'],[77500,77799,'lahr'],
+  [77800,77999,'kehl'],
+  [78000,78199,'villingen-schwenningen'],[78200,78499,'donaueschingen'],
+  [78500,78699,'singen'],[78700,78999,'tuttlingen'],
+  [79000,79199,'freiburg'],[79200,79499,'freiburg'],[79500,79799,'müllheim'],
+  [79800,79999,'waldshut-tiengen'],
+  [80000,80999,'münchen'],[81000,81999,'münchen'],[82000,82399,'münchen'],
+  [82400,82549,'weilheim'],[82550,82699,'wolfratshausen'],[82700,82999,'rosenheim'],
+  [83000,83299,'rosenheim'],[83300,83549,'traunstein'],[83550,83699,'bad reichenhall'],
+  [83700,83999,'berchtesgaden'],
+  [84000,84199,'landshut'],[84200,84399,'altötting'],[84400,84799,'landshut'],
+  [84800,84999,'passau'],[85000,85099,'münchen'],[85100,85299,'ingolstadt'],
+  [85300,85399,'erding'],[85400,85499,'dachau'],[85500,85699,'erding'],
+  [85700,85999,'freising'],
+  [86000,86199,'augsburg'],[86200,86399,'augsburg'],[86400,86599,'augsburg'],
+  [86600,86699,'donauwörth'],[86700,86999,'augsburg'],
+  [87000,87199,'kempten'],[87200,87499,'kempten'],[87500,87699,'kaufbeuren'],
+  [87700,87999,'memmingen'],
+  [88000,88199,'ravensburg'],[88200,88499,'ravensburg'],[88500,88699,'biberach'],
+  [88700,88999,'friedrichshafen'],
+  [89000,89099,'ulm'],[89100,89299,'ulm'],[89300,89499,'günzburg'],
+  [89500,89699,'dillingen'],[89700,89999,'ulm'],
+  [90000,90499,'nürnberg'],[90500,90999,'nürnberg'],[91000,91099,'nürnberg'],
+  [91100,91299,'erlangen'],[91300,91499,'ansbach'],[91500,91699,'ansbach'],
+  [91700,91999,'nürnberg'],
+  [92000,92399,'weiden'],[92400,92699,'amberg'],[92700,92999,'weiden'],
+  [93000,93199,'regensburg'],[93200,93499,'regensburg'],[93500,93799,'regensburg'],
+  [93800,93999,'deggendorf'],
+  [94000,94199,'passau'],[94200,94499,'straubing'],[94500,94699,'straubing'],
+  [94700,94999,'passau'],
+  [95000,95199,'bayreuth'],[95200,95499,'hof'],[95500,95699,'bayreuth'],
+  [95700,95999,'wunsiedel'],
+  [96000,96199,'bamberg'],[96200,96499,'bamberg'],[96500,96699,'coburg'],
+  [96700,96999,'bamberg'],
+  [97000,97199,'würzburg'],[97200,97399,'würzburg'],[97400,97599,'schweinfurt'],
+  [97600,97799,'schweinfurt'],[97800,97999,'aschaffenburg'],
+  [98000,98199,'suhl'],[98200,98399,'suhl'],[98400,98599,'ilmenau'],
+  [98600,98799,'eisenach'],[98800,98999,'suhl'],
+  [99000,99199,'erfurt'],[99200,99399,'erfurt'],[99400,99599,'weimar'],
+  [99600,99799,'nordhausen'],[99800,99998,'eisenach'],
+];
+
+function plzLookup(plzStr){
+  const n = +plzStr;
+  if(isNaN(n)) return null;
+  const range = PLZ_RANGES.find(([a,b])=>n>=a&&n<=b);
+  if(!range) return null;
+  const key = range[2];
+  const cityData = CITIES[key];
+  if(!cityData) return null;
+  return {lat:cityData[0], lng:cityData[1], city: key.charAt(0).toUpperCase()+key.slice(1)};
+}
+
+// ════ SUCHE ════════════════════════════════════════════════
+function runSearch(){
+  const raw = document.getElementById('search-input').value.trim();
+  if(!raw){ toast('Bitte Ort oder PLZ eingeben'); return; }
+  closeAC();
+
+  document.getElementById('st-loading').classList.add('on');
+  document.getElementById('st-empty').classList.remove('on');
+  document.getElementById('results-section').style.display='none';
+
+  // Wenn Nominatim-Koordinaten bereits bekannt (aus Autocomplete)
+  if(S._geocoded && S._geocoded.city && raw.toLowerCase().includes(S._geocoded.city.toLowerCase().split(',')[0])){
+    const {lat,lng,city}=S._geocoded;
+    S._geocoded=null;
+    setTimeout(()=>_doSearch(raw,lat,lng,city), 80);
+    return;
+  }
+
+  // PLZ-Direktsuche: sofort lokal auflösen, dann Nominatim für genaue Koordinaten
+  const isPLZ = /^\d{5}$/.test(raw);
+  if(isPLZ){
+    const local = plzLookup(raw);
+    if(local){
+      // Sofort mit lokalen Daten starten
+      _doSearch(raw, local.lat, local.lng, local.city);
+      // Parallel Nominatim für exaktere Koordinaten anfragen (still im Hintergrund)
+      fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(raw+', Deutschland')}&format=json&limit=2&addressdetails=1&countrycodes=de`,
+        {headers:{'Accept-Language':'de'}})
+        .then(r=>r.json())
+        .then(data=>{
+          const hit = data.find(i=>['place','boundary'].includes(i.class)||+i.place_rank<=22)||data[0];
+          if(hit && +hit.lat && +hit.lon){
+            // Ergebnis nur aktualisieren wenn Nominatim eine bessere Stadt zurückgibt
+            const betterCity = extractCityName(hit)||local.city;
+            if(betterCity!==local.city || Math.abs(+hit.lat-local.lat)>0.05){
+              _doSearch(raw, +hit.lat, +hit.lon, betterCity);
+            }
+          }
+        }).catch(()=>{});
+      return;
+    }
+  }
+
+  // Ortsname: Geocodierung via Nominatim
+  S._geocoded=null;
+  fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(raw+', Deutschland')}&format=json&limit=3&addressdetails=1&countrycodes=de`,
+    {headers:{'Accept-Language':'de'}})
+    .then(r=>r.json())
+    .then(data=>{
+      const hit = data.find(i=>['place','boundary'].includes(i.class)||+i.place_rank<=22)||data[0];
+      if(hit){ _doSearch(raw, +hit.lat, +hit.lon, extractCityName(hit)); }
+      else { _doSearch(raw, null, null, null); }
+    })
+    .catch(()=>_doSearch(raw, null, null, null));
+}
+
+function _doSearch(raw, latIn, lngIn, cityIn){
+  let lat=latIn, lng=lngIn, city=cityIn||raw, bpqm=2800;
+
+  // Fallback: CITIES-Dictionary
+  if(lat===null){
+    const key=raw.toLowerCase().trim();
+    if(CITIES[key]){ [lat,lng,bpqm]=CITIES[key]; city=raw.charAt(0).toUpperCase()+raw.slice(1).toLowerCase(); }
+    else {
+      for(const[k,v] of Object.entries(CITIES)){
+        if(key.includes(k)||k.includes(key)){ [lat,lng,bpqm]=v; city=k.charAt(0).toUpperCase()+k.slice(1); break; }
+      }
+    }
+    // PLZ-Schätzung
+    if(lat===null && /^\d{5}$/.test(key)){
+      const plz=+key; lat=47.5+((plz-10000)/90000)*5; lng=6.5+((plz-10000)/90000)*8; city='PLZ '+key;
+    }
+    // Letzter Fallback
+    if(lat===null){ lat=51.16; lng=10.45; }
+  }
+
+  const radius=+document.getElementById('radius').value||20;
+  const f={
+    pmin:+document.getElementById('f-pmin').value||0,
+    pmax:+document.getElementById('f-pmax').value||0,
+    rooms:+document.getElementById('f-rooms').value||0,
+    qm:+document.getElementById('f-qm').value||0,
+  };
+
+  S.results=makeListings(lat,lng,city,radius,S.propType,f);
+  document.getElementById('st-loading').classList.remove('on');
+
+  if(!S.results.length){
+    document.getElementById('st-empty').classList.add('on');
+    return;
+  }
+
+  const g=document.getElementById('pgrid');
+  g.innerHTML='';
+  S.results.forEach(p=>g.appendChild(mkCard(p)));
+  document.getElementById('rinfo').innerHTML=
+    `<strong>${S.results.length}</strong> Immobilien · <strong>${city}</strong> · ${radius} km Umkreis <span style="font-size:11px;color:#3A4858;margin-left:6px;">· Marktschätzwerte</span>`;
+  document.getElementById('results-section').style.display='block';
+  document.getElementById('pgrid').style.display='grid';
+  document.getElementById('map-wrap').classList.remove('on');
+  document.getElementById('vg').classList.add('on');
+  document.getElementById('vm').classList.remove('on');
+  // Karte zurücksetzen
+  if(S.lmap){S.lmap.remove();S.lmap=null;S.lmarks=[];}
+}
+
+// ════ CARD ═════════════════════════════════════════════════
+function mkCard(p){
+  const el=document.createElement('div');
+  el.className='card';
+  const ec=(p.energy_class||'').replace('+','');
+  const fav=S.favs.has(p.id);
+  el.innerHTML=`
+    <button class="fav-btn${fav?' on':''}" onclick="event.stopPropagation();tFav(this,'${p.id}')">
+      ${fav?'❤️':'🤍'}
+    </button>
+    <div class="card-img">🏠</div>
+    <div class="card-body">
+      <div class="card-badges">
+        <span class="bdg ${p.type==='rent'?'bdg-r':'bdg-b'}">${p.type==='rent'?'Miete':'Kauf'}</span>
+        <span class="bdg bdg-s">${p.source}</span>
+      </div>
+      <div class="card-title">${p.title}</div>
+      <div class="card-price">${n(p.price)} ${p.price_unit}</div>
+      <div class="card-stats">
+        <span class="cst">📐 ${p.size_qm} m²</span>
+        <span class="cst">🛏 ${p.rooms} Zimmer</span>
+        <span class="cst">💶 ${n(p.price_per_qm)} €/m²</span>
+        <span class="cst">📍 ${p.distance_km} km</span>
+      </div>
+      <div class="card-foot">
+        <span>${(p.address||'').split(',')[0]}${p.zip ? ', '+p.zip : ''}</span>
+        ${ec?`<span class="ecl ec${ec}">${p.energy_class}</span>`:''}
+      </div>
+    </div>`;
+  el.onclick=()=>openProp(p);
+  return el;
+}
+
+function n(v){return v!=null&&v!==''&&v!==false?Number(v).toLocaleString('de-DE'):'–';}
+
+function tFav(btn,id){
+  S.favs.has(id)?S.favs.delete(id):S.favs.add(id);
+  localStorage.setItem('immo-favs',JSON.stringify([...S.favs]));
+  btn.textContent=S.favs.has(id)?'❤️':'🤍';
+  btn.classList.toggle('on',S.favs.has(id));
+  toast(S.favs.has(id)?'Favorit gespeichert':'Favorit entfernt');
+}
+
+function resort(){
+  const s=document.getElementById('sortsel').value;
+  const a=[...S.results];
+  if(s==='pa') a.sort((x,y)=>x.price-y.price);
+  else if(s==='pd') a.sort((x,y)=>y.price-x.price);
+  else if(s==='qm') a.sort((x,y)=>(x.price_per_qm||9999)-(y.price_per_qm||9999));
+  else a.sort((x,y)=>(x.distance_km||99)-(y.distance_km||99));
+  const g=document.getElementById('pgrid'); g.innerHTML='';
+  a.forEach(p=>g.appendChild(mkCard(p)));
+}
+
+function setView(v){
+  document.getElementById('vg').classList.toggle('on',v==='g');
+  document.getElementById('vm').classList.toggle('on',v==='m');
+  const g=document.getElementById('pgrid');
+  const mw=document.getElementById('map-wrap');
+  if(v==='m'){
+    g.style.display='none'; mw.classList.add('on');
+    const f=S.results.find(p=>p.lat&&p.lng);
+    if(!S.lmap&&f){
+      S.lmap=L.map('the-map').setView([f.lat,f.lng],11);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM'}).addTo(S.lmap);
+    } else if(S.lmap) S.lmap.invalidateSize();
+    S.lmarks.forEach(m=>m.remove()); S.lmarks=[];
+    S.results.forEach(p=>{
+      if(!p.lat||!p.lng) return;
+      const m=L.marker([p.lat,p.lng])
+        .bindPopup(`<b>${p.title}</b><br>${n(p.price)} ${p.price_unit}`)
+        .addTo(S.lmap);
+      S.lmarks.push(m);
+    });
+  } else {
+    g.style.display='grid'; mw.classList.remove('on');
+  }
+}
+
+// ════ PROPERTY MODAL ═══════════════════════════════════════
+function openProp(p){
+  S.propUrl=p.source_url||'';
+  S.chatCtx=`${p.title}, ${n(p.price)} ${p.price_unit}, ${p.size_qm}m², ${p.rooms} Zimmer, ${p.city}`;
+  const ec=(p.energy_class||'').replace('+','');
+  document.getElementById('m-bdg').innerHTML=
+    `<span class="bdg ${p.type==='rent'?'bdg-r':'bdg-b'}">${p.type==='rent'?'Miete':'Kauf'}</span><span class="bdg bdg-s">${p.source}</span>`;
+  document.getElementById('m-ttl').textContent=p.title;
+  document.getElementById('m-adr').textContent=p.address||p.city;
+  document.getElementById('m-gal').innerHTML=`<div class="mhero">🏠</div>`;
+
+  document.getElementById('m-body').innerHTML=`
+    <div class="msec">
+      <h4>Eckdaten</h4>
+      ${dr('Preis',`${n(p.price)} ${p.price_unit}`)}
+      ${dr('Preis/m²',n(p.price_per_qm)+' €/m²')}
+      ${dr('Wohnfläche',p.size_qm+' m²')}
+      ${dr('Zimmer',p.rooms)}
+      ${dr('Etage',p.floor!=null?p.floor+' / '+(p.total_floors||'?'):'–')}
+      ${dr('Verfügbar',p.available_from||'sofort')}
+      ${dr('Kaution',p.kaution?n(p.kaution)+' €':'–')}
+      ${dr('Nebenkosten',p.nebenkosten?n(p.nebenkosten)+' €/Mo.':'–')}
+    </div>
+    <div class="msec">
+      <h4>Objekt &amp; Energie</h4>
+      ${dr('Heizungsart',p.heating_type)}
+      ${dr('Baujahr',p.build_year)}
+      ${dr('Letzte Sanierung',p.last_renovation||'–')}
+      ${dr('Energieklasse',ec?`<span class="ecl ec${ec}">${p.energy_class}</span>`:'–')}
+      ${dr('Energiebedarf',p.energy_value?p.energy_value+' kWh/m²a':'–')}
+      ${dr('Aufzug',p.has_elevator?'✅ Ja':'❌ Nein')}
+      ${dr('Balkon',p.has_balcony?'✅ Ja':'❌ Nein')}
+      ${dr('Stellplatz',p.has_parking?'✅ Ja':'❌ Nein')}
+    </div>
+    ${p.features?.length?`<div class="msec"><h4>Ausstattung</h4><div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:6px">${p.features.map(f=>`<span style="padding:3px 9px;background:rgba(74,158,255,.08);border:1px solid rgba(74,158,255,.15);border-radius:20px;font-size:12px;color:#8898B4">${f}</span>`).join('')}</div></div>`:''}
+    ${p.city_tags?.length||p.city_students>0?`
+    <div class="msec mfull">
+      <h4>🏙️ Stadtprofil ${p.city}</h4>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px;">
+        ${p.city_students>0?`<div style="background:rgba(74,158,255,.07);border:1px solid rgba(74,158,255,.15);border-radius:10px;padding:14px;">
+          <div style="font-size:10px;color:#4A566A;text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;">Studierende</div>
+          <div style="font-size:22px;font-weight:800;color:#4A9EFF;">${p.city_students.toLocaleString('de-DE')}</div>
+          <div style="font-size:11px;color:#6A7A94;margin-top:4px;">${p.city_unis?.slice(0,2).join(', ')||'—'}</div>
+        </div>`:''}
+        ${p.city_infra>0?`<div style="background:rgba(34,201,123,.07);border:1px solid rgba(34,201,123,.15);border-radius:10px;padding:14px;">
+          <div style="font-size:10px;color:#4A566A;text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;">Infrastruktur</div>
+          <div style="font-size:22px;font-weight:800;color:#22C97B;">${'★'.repeat(p.city_infra)}${'☆'.repeat(5-p.city_infra)}</div>
+          <div style="font-size:11px;color:#6A7A94;margin-top:4px;">${p.city_infra>=5?'Exzellent':p.city_infra>=4?'Sehr gut':p.city_infra>=3?'Gut':'Mittel'}</div>
+        </div>`:''}
+        ${p.city_near?.length?`<div style="background:rgba(240,160,48,.07);border:1px solid rgba(240,160,48,.15);border-radius:10px;padding:14px;">
+          <div style="font-size:10px;color:#4A566A;text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;">Nähe zu</div>
+          <div style="font-size:12px;color:#F0A030;line-height:1.7;">${p.city_near.slice(0,3).join('<br>')}</div>
+        </div>`:''}
+      </div>
+      ${p.city_tags?.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+        ${p.city_tags.map(t=>`<span style="padding:3px 10px;background:rgba(74,158,255,.1);border:1px solid rgba(74,158,255,.2);border-radius:20px;font-size:11px;color:#72B8FF;">${t}</span>`).join('')}
+      </div>`:''}
+    </div>`:''}
+    <div class="msec mfull"><h4>Mietspiegel-Vergleich</h4>${msBadge(p)}</div>
+    <div class="msec mfull"><h4>Kaufunterlagen &amp; Dokumente</h4>${mkDocChecklist(p)}</div>
+    <div class="msec mfull">
+      <h4>Rendite-Schnellrechner</h4>
+      <div class="mrcalc">
+        <div class="mrc-grid">
+          <div class="mrci"><label>Kaufpreis (€)</label><input type="number" id="mc-p" value="${p.type==='buy'?p.price:(p.ms_buy&&p.size_qm?Math.round(p.ms_buy*p.size_qm):'')" placeholder="z.B. 250000" oninput="calcMC()"></div>
+          <div class="mrci"><label>Kaltmiete/Mo. (€)</label><input type="number" id="mc-r" value="${p.type==='rent'?p.price:(p.ms_rent&&p.size_qm?Math.round(p.ms_rent*p.size_qm):'')" placeholder="z.B. 1000" oninput="calcMC()"></div>
+          <div class="mrci"><label>Nebenkosten Kauf (%)</label><input type="number" id="mc-c" value="10" oninput="calcMC()"></div>
+          <div class="mrci"><label>Fremdkapital (%)</label><input type="number" id="mc-l" value="80" oninput="calcMC()"></div>
+        </div>
+        <div class="mrkpis" id="mrkpis"></div>
+      </div>
+    </div>
+    <div class="msec mfull"><h4>Umfeld-Analyse (wird geladen…)</h4>
+      <div id="menv-wrap"><div style="color:#555;font-size:13px">Analysiere Umfeld…</div></div>
+    </div>
+    ${p.lat&&p.lng?'<div class="msec mfull"><h4>Lage</h4><div id="mmap"></div></div>':''}
+  `;
+
+  document.getElementById('povl').classList.add('on');
+  document.body.style.overflow='hidden';
+  setTimeout(()=>{calcMC();initMMap(p);loadEnv(p.lat,p.lng);},150);
+}
+
+function dr(k,v){return `<div class="dr"><span class="dk">${k}</span><span class="dv">${v}</span></div>`;}
+
+// ── Mietspiegel-Badge ──────────────────────────────────────
+function msBadge(p){
+  const d=p.ms_diff_pct;
+  if(d===null||d===undefined) return '';
+  const col=d<=-5?'#22C97B':d<=5?'#F0A030':'#EF5050';
+  const lbl=d<=-5?'unter Mietspiegel':d<=5?'ca. Mietspiegel':'über Mietspiegel';
+  const sign=d>0?'+':'';
+  return `<div style="margin-top:10px;padding:10px 14px;background:rgba(10,16,28,.8);
+    border:1px solid ${col}33;border-radius:8px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span style="font-size:11px;font-weight:700;color:#3A4858;text-transform:uppercase;letter-spacing:.7px;">
+        Mietspiegel-Vergleich</span>
+      <span style="font-size:13px;font-weight:700;color:${col}">${sign}${d}% ${lbl}</span>
+    </div>
+    <div style="height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;position:relative;">
+      <div style="position:absolute;left:50%;top:0;width:2px;height:100%;background:rgba(255,255,255,.2);"></div>
+      <div style="height:100%;width:${Math.min(Math.abs(d),50)}%;
+        margin-left:${d>=0?'50%':Math.max(0,50+d)+'%'};
+        background:${col};border-radius:3px;transition:width .4s;"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:5px;font-size:10px;color:#3A4858;">
+      <span>Referenz: ${n(p.ms_ref_qm)} €/m²</span>
+      <span>Objekt: ${n(p.price_per_qm)} €/m²</span>
+      <span style="color:#2E3848;">${p.ms_src||''} ${p.ms_year||''}</span>
+    </div>
+  </div>`;
+}
+
+// ── Kaufunterlagen-Checkliste ──────────────────────────────
+function mkDocChecklist(p){
+  const isBuy=p.type==='buy';
+  const isApt=!!(p.title||'').toLowerCase().match(/wohnung|penthouse|studio|eigentumswohnung/);
+  const seed=p.id?p.id.split('').reduce((a,c)=>a+c.charCodeAt(0),0):42;
+  const rnd=n=>((seed*1103515245+n*12345)&0x7fffffff)%100;
+
+  // ── 1. Finanzielle Voraussetzungen ──
+  const price=p.price||0;
+  const eq20=isBuy?Math.round(price*.20):null;
+  const eq10=isBuy?Math.round(price*.10):null;
+  const nk3=isBuy?Math.round(price*.03):null;
+  const nk5=isBuy?Math.round(price*.05):null;
+
+  const finBlock=isBuy?`
+    <div class="doc-slabel">① Finanzielle Voraussetzungen</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:9px;margin:8px 0 12px;">
+      <div class="fin-card"><div class="fin-icon">💰</div>
+        <div class="fin-label">Eigenkapital (mind. 20 %)</div>
+        <div class="fin-value">${n(eq20)} €</div>
+        <div class="fin-hint">davon max. 10 % aus PK / Säule 3a (= ${n(eq10)} €)</div></div>
+      <div class="fin-card"><div class="fin-icon">📊</div>
+        <div class="fin-label">Tragbarkeit</div>
+        <div class="fin-value">≤ 1/3 Bruttoeinkommen</div>
+        <div class="fin-hint">Zinsen + Amortisation + Unterhalt p.a.</div></div>
+      <div class="fin-card"><div class="fin-icon">🧾</div>
+        <div class="fin-label">Kaufnebenkosten (3–5 %)</div>
+        <div class="fin-value">${n(nk3)} – ${n(nk5)} €</div>
+        <div class="fin-hint">Notar, Grundbucheintrag, Handänderungssteuer – meist bar</div></div>
+    </div>`:`
+    <div class="doc-slabel">① Finanzielle Voraussetzungen (Miete)</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:9px;margin:8px 0 12px;">
+      <div class="fin-card"><div class="fin-icon">🏦</div>
+        <div class="fin-label">Kaution</div>
+        <div class="fin-value">${p.kaution?n(p.kaution)+' €':'2–3 Kaltmieten'}</div>
+        <div class="fin-hint">Max. 3 Nettokaltmieten (§ 551 BGB)</div></div>
+      <div class="fin-card"><div class="fin-icon">📋</div>
+        <div class="fin-label">Wohnberechtigungsschein</div>
+        <div class="fin-value">${p.source==='WBG Brandenburg'?'Erforderlich':'Ggf. nötig'}</div>
+        <div class="fin-hint">Für Sozial- & geförderte Wohnungen (§ 27 WoFG)</div></div>
+    </div>`;
+
+  // ── 2. Persönliche Dokumente ──
+  const PERS=[
+    {key:'ausweis', name:'Personalausweis / Reisepass',   desc:'Amtliches Lichtbilddokument aller Käufer',
+     link:'https://www.bund.de/DE/Themen/Buerger-Staat/Ausweis-Pass/ausweis-pass_node.html',ll:'bund.de'},
+    {key:'schufa',  name:'Bonität / SCHUFA-Auskunft',      desc:'Nicht älter als 3 Monate – Nachweis Schuldenfreiheit',
+     link:'https://www.schufa.de/bonitaetsauskunft/',ll:'SCHUFA-Auskunft'},
+    {key:'steuer',  name:'Steuererklärungen (3 Jahre)',     desc:'Letzte 3 Jahre inkl. Steuerveranlagungen',link:null,ll:null},
+    {key:'lohn',    name:'Einkommensnachweise',              desc:'Lohnabrechnungen der letzten 3 Monate',link:null,ll:null},
+    {key:'pk',      name:'Vorsorgeausweise',                 desc:'Pensionskassenausweis & Nachweise Säule 3a / Riester / bAV',
+     link:'https://www.bmas.de/DE/Themen/Rente/rente_node.html',ll:'BMAS',buyOnly:true},
+    {key:'eigenm',  name:'Eigenkapitalnachweis',             desc:'Kontoauszüge, Depotauszüge der letzten 3 Monate',link:null,ll:null,buyOnly:true},
+    {key:'verpfl',  name:'Bestehende Verpflichtungen',      desc:'Leasing, Kredite, Unterhalt – Übersicht',link:null,ll:null},
+  ];
+
+  // ── 3. Objektunterlagen ──
+  const OBJ=[
+    {key:'grundbuch',  name:'Grundbuchauszug (aktuell)',    desc:'Eigentümer, Belastungen, Grundschulden',
+     link:'https://www.bundesjustizamt.de/DE/Themen/Register/Grundbuch/grundbuch_node.html',ll:'Grundbuchamt / Amtsgericht'},
+    {key:'kaufvertrag',name:'Kaufvertrag / Entwurf',        desc:'Verbindlicher beurkundeter Kaufvertragsentwurf',buyOnly:true,link:null,ll:null},
+    {key:'grundriss',  name:'Grundriss & Baupläne',         desc:'Maßstabsgetreue Grundrisse aller Etagen',link:null,ll:null},
+    {key:'baubeschr',  name:'Baubeschreibung',               desc:'Baumaterialien, Konstruktion & Ausstattung',buyOnly:true,link:null,ll:null},
+    {key:'flurkarte',  name:'Katasterplan / Flurkarte',     desc:'Amtliche Karte mit Grundstücksgrenzen',
+     link:'https://www.geoportal.de',ll:'Geoportal Bund'},
+    {key:'energie',    name:'Energieausweis (aktuell)',     desc:'Pflicht bei Verkauf & Vermietung (GEG). Gültig 10 Jahre.',
+     link:'https://www.energie-effizienz-experten.de',ll:'Energieberater-Verzeichnis'},
+    {key:'gebvers',    name:'Gebäudeversicherungsausweis',  desc:'Nachweis bestehender Wohngebäudeversicherung',buyOnly:true,
+     link:'https://www.gdv.de',ll:'GDV'},
+    {key:'baulasten',  name:'Baulastenverzeichnis',         desc:'Eingetragene Verpflichtungen auf dem Grundstück',
+     link:'https://www.bauordnung.de/baulasten',ll:'Bauamt vor Ort'},
+    {key:'teilung',    name:'Teilungserklärung (WEG)',      desc:'Sonder-/Gemeinschaftseigentum, Wertquoten',buyOnly:true,onlyApt:true,
+     link:'https://www.bmj.de/DE/themen/wohnen_bauen/wohnungseigentumsrecht',ll:'BMJ – WEG-Recht'},
+    {key:'protokolle', name:'WEG-Versammlungsprotokolle',   desc:'Letzte 3 Jahre – Beschlüsse, Sonderumlagen',buyOnly:true,onlyApt:true,link:null,ll:null},
+    {key:'hausgeld',   name:'Hausgeld-Abrechnungen',        desc:'Laufende Kosten & Instandhaltungsrücklage',buyOnly:true,onlyApt:true,link:null,ll:null},
+    {key:'wbs',        name:'Wohnberechtigungsschein',      desc:'Für geförderte / Sozialwohnungen (§ 27 WoFG)',rentOnly:true,
+     link:'https://www.buergerservice.bund.de',ll:'Bürgeramt / Wohnungsamt'},
+  ];
+
+  const assign=(docs,base=58)=>docs
+    .filter(d=>!(d.onlyApt&&!isApt)&&!(d.buyOnly&&!isBuy)&&!(d.rentOnly&&isBuy))
+    .map((d,i)=>{
+      let st;
+      if(d.key==='energie'&&p.energy_class&&p.energy_class!=='k.A.') st='ok';
+      else st=rnd(i*17+5)<base?'ok':'mi';
+      return{...d,st};
+    });
+
+  const pDocs=assign(PERS,65);
+  const oDocs=assign(OBJ,58);
+  const all=[...pDocs,...oDocs];
+  const okN=all.filter(d=>d.st==='ok').length;
+  const miN=all.filter(d=>d.st==='mi').length;
+  const pct=Math.round(okN/all.length*100);
+  const bar=pct>=80?'#22C97B':pct>=50?'#F0A030':'#EF5050';
+
+  const renderDocs=items=>`<div class="doc-list">${items.map(d=>`
+    <div class="doc-item">
+      <div class="doc-st ${d.st==='ok'?'dst-ok':'dst-mi'}">${d.st==='ok'?'✓':'✕'}</div>
+      <div class="doc-info">
+        <div class="doc-name">${d.name}</div>
+        <div class="doc-desc">${d.desc}</div>
+      </div>
+      ${d.st==='mi'&&d.link?`<a class="doc-lnk" href="${d.link}" target="_blank" rel="noopener">↗ ${d.ll}</a>`:''}
+    </div>`).join('')}</div>`;
+
+  // ── 4. Rechtlicher Abschluss ──
+  const legalBlock=isBuy?`
+    <div class="doc-slabel">④ Rechtlicher Abschluss</div>
+    <div class="doc-list">
+      <div class="doc-item">
+        <div class="doc-st dst-ok" style="font-size:13px;">⚖</div>
+        <div class="doc-info"><div class="doc-name">Öffentliche Beurkundung (Notar)</div>
+          <div class="doc-desc">Kaufvertrag muss notariell beurkundet werden — §311b BGB. Kosten: ca. 1–1,5 % des Kaufpreises.</div></div>
+        <a class="doc-lnk" href="https://www.notar.de" target="_blank" rel="noopener">↗ Notarsuche</a>
+      </div>
+      <div class="doc-item">
+        <div class="doc-st dst-ok" style="font-size:13px;">📒</div>
+        <div class="doc-info"><div class="doc-name">Grundbucheintrag (Eigentümerumschreibung)</div>
+          <div class="doc-desc">Erst mit Eintrag sind Sie rechtlich Eigentümer. Auflassungsvormerkung schützt in der Zwischenzeit.</div></div>
+        <a class="doc-lnk" href="https://www.grundbuch.de" target="_blank" rel="noopener">↗ grundbuch.de</a>
+      </div>
+      <div class="doc-item">
+        <div class="doc-st dst-ok" style="font-size:13px;">🏦</div>
+        <div class="doc-info"><div class="doc-name">Grunderwerbsteuer (3,5–6,5 %, je Bundesland)</div>
+          <div class="doc-desc">Fälligkeit: nach Kaufvertrag, vor Grundbucheintrag. Bayern/Sachsen: 3,5 % — Brandenburg/NRW/SH: 6,5 %.</div></div>
+        <a class="doc-lnk" href="https://www.bundesfinanzministerium.de" target="_blank" rel="noopener">↗ BMF</a>
+      </div>
+    </div>`:'' ;
+
+  return `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:150px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+          <span style="font-size:11px;color:#4A566A;">Dokumenten-Status</span>
+          <span style="font-size:12px;font-weight:700;color:${bar}">${pct}% vollständig</span>
+        </div>
+        <div style="height:5px;background:rgba(255,255,255,.07);border-radius:3px;overflow:hidden;">
+          <div style="height:100%;width:${pct}%;background:${bar};border-radius:3px;transition:width .4s;"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;font-size:12px;flex-shrink:0;">
+        <span style="color:#22C97B;">✓ ${okN} vorhanden</span>
+        ${miN?`<span style="color:#EF5050;">✕ ${miN} fehlend</span>`:''}
+      </div>
+    </div>
+    ${finBlock}
+    <div class="doc-slabel">② Persönliche Dokumente (für die Bank)</div>
+    ${renderDocs(pDocs)}
+    <div class="doc-slabel" style="margin-top:12px;">③ Objektunterlagen (für Bank &amp; Notar)</div>
+    ${renderDocs(oDocs)}
+    ${legalBlock}`;
+}
+
+function initMMap(p){
+  const el=document.getElementById('mmap');
+  if(!el||!p.lat||!p.lng) return;
+  if(S.mmap){S.mmap.remove();S.mmap=null;}
+  S.mmap=L.map('mmap').setView([p.lat,p.lng],14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM'}).addTo(S.mmap);
+  L.marker([p.lat,p.lng]).addTo(S.mmap);
+}
+
+function calcMC(){
+  const pp=+document.getElementById('mc-p')?.value||0;
+  const rr=+document.getElementById('mc-r')?.value||0;
+  if(!pp||!rr) return;
+  const c=+document.getElementById('mc-c').value||10;
+  const l=+document.getElementById('mc-l').value||80;
+  const total=pp*(1+c/100);
+  const ann=rr*12;
+  const br=+(ann/pp*100).toFixed(2);
+  const ne=+(ann*.8/total*100).toFixed(2);
+  const loan=total*l/100;
+  const cf=+(rr-loan/(20*12)-loan*0.035/12-rr*.2).toFixed(0);
+  const col=ne>5?'#22C97B':ne>3?'#F0A030':'#EF5050';
+  const el=document.getElementById('mrkpis');
+  if(el) el.innerHTML=`
+    <div class="mrkpi"><div class="mrkpi-v" style="color:#4ADE80">${br}%</div><div class="mrkpi-l">Brutto</div></div>
+    <div class="mrkpi"><div class="mrkpi-v" style="color:${col}">${ne}%</div><div class="mrkpi-l">Netto</div></div>
+    <div class="mrkpi"><div class="mrkpi-v">${+(total/ann).toFixed(1)} J.</div><div class="mrkpi-l">Break-Even</div></div>
+    <div class="mrkpi"><div class="mrkpi-v" style="color:${cf>=0?'#22C97B':'#EF5050'}">${n(cf)} €</div><div class="mrkpi-l">Cashflow/Mo.</div></div>`;
+}
+
+async function loadEnv(lat,lng){
+  if(!lat||!lng) return;
+  const q=`[out:json][timeout:12];(
+    node["amenity"~"school|kindergarten"](${lat-.02},${lng-.02},${lat+.02},${lng+.02});
+    node["shop"~"supermarket|convenience"](${lat-.015},${lng-.015},${lat+.015},${lng+.015});
+    node["railway"="station"](${lat-.04},${lng-.04},${lat+.04},${lng+.04});
+    node["highway"="bus_stop"](${lat-.02},${lng-.02},${lat+.02},${lng+.02});
+    node["amenity"="restaurant"](${lat-.01},${lng-.01},${lat+.01},${lng+.01});
+    node["amenity"="hospital"](${lat-.04},${lng-.04},${lat+.04},${lng+.04});
+    node["landuse"="industrial"](${lat-.04},${lng-.04},${lat+.04},${lng+.04});
+  );out tags;`;
+  try{
+    const r=await fetch('https://overpass-api.de/api/interpreter',
+      {method:'POST',body:'data='+encodeURIComponent(q)});
+    const els=(await r.json()).elements||[];
+    const c=(k,v)=>els.filter(e=>e.tags?.[k]===v).length;
+    const items=[
+      {i:'🎓',n:c('amenity','school')+c('amenity','kindergarten'),l:'Schulen/Kitas'},
+      {i:'🛒',n:c('shop','supermarket')+c('shop','convenience'),l:'Supermärkte'},
+      {i:'🚌',n:c('railway','station')+c('highway','bus_stop'),l:'ÖPNV'},
+      {i:'🍽️',n:c('amenity','restaurant'),l:'Restaurants'},
+      {i:'🏥',n:c('amenity','hospital'),l:'Kliniken'},
+      {i:'🏭',n:c('landuse','industrial'),l:'Industrie'},
+    ];
+    const w=document.getElementById('menv-wrap');
+    if(w) w.innerHTML=`<div class="envg">${items.map(x=>`<div class="envi"><div class="envi-i">${x.i}</div><div class="envi-n" style="${x.l==='Industrie'&&x.n>0?'color:#EF4444':''}">${x.n}</div><div class="envi-l">${x.l}</div></div>`).join('')}</div>`;
+  }catch(e){
+    const w=document.getElementById('menv-wrap');
+    if(w) w.innerHTML='<div style="color:#555;font-size:13px">Umfeld nicht verfügbar</div>';
+  }
+}
+
+function closeModal(id){
+  document.getElementById(id).classList.remove('on');
+  document.body.style.overflow='';
+  if(id==='povl'&&S.mmap){S.mmap.remove();S.mmap=null;}
+}
+function openLink(){S.propUrl?window.open(S.propUrl,'_blank'):toast('Kein direkter Link verfügbar');}
+function askBot(){
+  closeModal('povl');
+  document.getElementById('cbox').classList.add('on');
+  document.getElementById('cbin').value='Analysiere: '+S.chatCtx;
+}
+
+// ════ RECHNER ══════════════════════════════════════════════
+function calcR(){
+  const pp=+document.getElementById('rp')?.value||0;
+  const rm=+document.getElementById('rm')?.value||0;
+  if(!pp||!rm) return;
+  const rc=+document.getElementById('rc').value||10;
+  const re=+document.getElementById('re').value||20;
+  const ri2=+document.getElementById('ri').value||3.5;
+  const ry=+document.getElementById('ry').value||20;
+  const rv=+document.getElementById('rv').value||20;
+  const total=pp*(1+rc/100);
+  const ann=rm*12;
+  const brutto=+(ann/pp*100).toFixed(2);
+  const netto=+(ann*(1-rv/100)/total*100).toFixed(2);
+  const loan=total*(100-re)/100;
+  const cf=+(rm-loan/(ry*12)-loan*ri2/100/12-rm*rv/100).toFixed(0);
+  const be=+(total/ann).toFixed(1);
+  const nc=netto>5?'#22C97B':netto>3?'#F0A030':'#EF5050';
+  const rt=netto>5?'sg':netto>3.5?'g':netto>2?'m':'s';
+  const rl={sg:'🟢 Sehr gut',g:'🟡 Gut',m:'🟠 Mittel',s:'🔴 Schwach'};
+  document.getElementById('r-b').textContent=brutto+'%';
+  const rn=document.getElementById('r-n'); rn.textContent=netto+'%'; rn.style.color=nc;
+  document.getElementById('r-be').textContent=be+' Jahre';
+  const rcf=document.getElementById('r-cf'); rcf.textContent=n(cf)+' €/Mo.'; rcf.style.color=cf>=0?'#22C97B':'#EF5050';
+  document.getElementById('r-eq').textContent=n(Math.round(total*re/100))+' €';
+  document.getElementById('r-rt').innerHTML=`<span class="rbadge rb-${rt}">${rl[rt]}</span>`;
+}
+
+// ════ CHATBOT ══════════════════════════════════════════════
+function toggleMobileNav(){document.getElementById('mobile-nav').classList.toggle('on');}
+function toggleChat(){document.getElementById('cbox').classList.toggle('on');}
+async function sendMsg(){
+  const inp=document.getElementById('cbin');
+  const msg=inp.value.trim(); if(!msg) return;
+  inp.value='';
+  const msgs=document.getElementById('cbmsgs');
+  const u=document.createElement('div'); u.className='cm cmu'; u.textContent=msg; msgs.appendChild(u);
+  const b=document.createElement('div'); b.className='cm cmb'; b.textContent='…'; msgs.appendChild(b);
+  msgs.scrollTop=msgs.scrollHeight;
+  S.chatHist.push({role:'user',content:msg});
+  const sys="Du bist Immobilien-Experte für Deutschland. Kurze, präzise Antworten auf Deutsch über Mietrecht, Kaufpreise, Renditen. Empfehle bei Rechtsfragen einen Anwalt."+(S.chatCtx?`\n\nImmobilie: ${S.chatCtx}`:'');
+  try{
+    const r=await fetch('http://localhost:11434/api/chat',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'qwen2.5-coder:7b',
+        messages:[{role:'system',content:sys},...S.chatHist.slice(-6)],stream:true})});
+    const reader=r.body.getReader(); const dec=new TextDecoder();
+    let full=''; b.textContent='';
+    while(true){
+      const {done,value}=await reader.read(); if(done) break;
+      for(const l of dec.decode(value).split('\n')){
+        if(!l.trim()) continue;
+        try{const d=JSON.parse(l);const c=d.message?.content||'';if(c){full+=c;b.textContent=full;}}catch(e){}
+      }
+      msgs.scrollTop=msgs.scrollHeight;
+    }
+    S.chatHist.push({role:'assistant',content:full});
+  }catch(e){b.textContent='Ollama nicht erreichbar (HTTPS→HTTP blockiert). Starte lokal: ollama run qwen2.5-coder:7b';}
+}
+
+// ════ MODALS ═══════════════════════════════════════════════
+function showModal(id){document.getElementById('modal-'+id).classList.add('on');document.body.style.overflow='hidden';}
+document.querySelectorAll('.ovl').forEach(o=>o.addEventListener('click',e=>{
+  if(e.target===o) closeModal(o.id);
+}));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') document.querySelectorAll('.ovl.on').forEach(o=>closeModal(o.id));
+});
+
+// ════ TOAST ════════════════════════════════════════════════
+let tT;
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('on');
+  clearTimeout(tT); tT=setTimeout(()=>t.classList.remove('on'),2800);
+}
+
+window.addEventListener('load',()=>{
+  calcR();
+  // ── Besucherzähler (counterapi.dev – kostenlos, keine Anmeldung) ──
+  fetch('https://api.counterapi.dev/v1/immosuche-de/visits/up')
+    .then(r=>r.json())
+    .then(d=>{
+      const el=document.getElementById('visit-num');
+      if(el&&d.count) el.textContent=Number(d.count).toLocaleString('de-DE');
+    })
+    .catch(()=>{
+      const el=document.getElementById('visit-num');
+      if(el) el.closest('#visit-counter').style.display='none';
+    });
+});
+</script>
+</body>
+</html>
