@@ -1428,7 +1428,6 @@ const CITY_META = {
   'augsburg':{students:22000,unis:['Universität Augsburg','HS Augsburg'],near:['München 60km','Ingolstadt 80km','Ulm 80km','Memmingen 50km'],infra:4,tags:['Älteste Stadt Bayerns','Römerstadt','Mozarts Geburtsstadt','Textilmetropole','Universitätsstadt'],desc:'Drittgrößte bayerische Stadt und eine der ältesten Deutschlands (15 v.Chr.). Mozarts Vater stammt von hier. Fugger-Bankendynastie hier heimisch. DB-Knotenpunkt München-Stuttgart. Günstigere Mieten als München (S-Bahn-Anschluss!).'},
   'saarbrücken':{students:22000,unis:['Universität des Saarlandes','HTW des Saarlandes','HfKDSaar'],near:['Luxemburg 75km','Metz 55km','Kaiserslautern 55km','Mannheim 110km'],infra:3,tags:['Landeshauptstadt Saarland','Frankreich-Nähe','Stahlregion','Grenzstadt','Europäisches Flair'],desc:'Landeshauptstadt des kleinsten deutschen Flächenstaates. Direkt an der Grenze zu Frankreich — viele Bewohner pendeln nach Metz und Luxemburg. Uni Saarland exzellent in KI und Bioinformatik. Günstigste Großstadtmieten Westdeutschlands.'},
   'trier':{students:17000,unis:['Universität Trier','HS Trier','Theologische HS'],near:['Luxemburg 50km','Metz 85km','Koblenz 120km','Saarbrücken 100km'],infra:3,tags:['Älteste Stadt Deutschlands','UNESCO-Welterbe','Marx-Geburtsstadt','Mosel-Weinregion','Römerstadt'],desc:'Älteste Stadt Deutschlands (17 v.Chr. gegründet). UNESCO-Welterbe: Porta Nigra, Amphitheater, Kaiserthermen. Karl Marx wurde hier geboren. Moselwein-Region. Luxemburg-Nähe (viele Berufspendler). Sehr günstige Mieten.'},
-  'heidelberg':{students:40000,unis:['Ruprecht-Karls-Universität'],near:['Mannheim 20km','Frankfurt 80km','Stuttgart 90km'],infra:4,tags:['Älteste Uni Deutschlands','Romantik','Neckar','Internationaler Forschungshub'],desc:'Deutschlands älteste Universität (seit 1386). DKFZ, EMBL, Max-Planck-Institute weltklasse. Romantische Schlossruine. Sehr international, sehr teuer.'},
 };
 
 const STREETS = [
@@ -1653,8 +1652,12 @@ const S={results:[],propType:'all',chatHist:[],chatCtx:'',propUrl:'',
 function goPage(id){
   document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
   document.getElementById('pg-'+id).classList.add('on');
+  const pgIdx={home:0,rechner:1,about:2};
   document.querySelectorAll('.nav-links button').forEach((b,i)=>{
-    b.classList.toggle('on',({home:0,rechner:1,about:2})[id]===i);
+    b.classList.toggle('on',pgIdx[id]===i);
+  });
+  document.querySelectorAll('.mobile-nav button').forEach((b,i)=>{
+    b.classList.toggle('on',pgIdx[id]===i);
   });
   window.scrollTo(0,0);
   if(id==='rechner') setTimeout(calcR,50);
@@ -2382,6 +2385,7 @@ async function loadEnv(lat,lng){
     node["amenity"="restaurant"](${lat-.01},${lng-.01},${lat+.01},${lng+.01});
     node["amenity"="hospital"](${lat-.04},${lng-.04},${lat+.04},${lng+.04});
     node["landuse"="industrial"](${lat-.04},${lng-.04},${lat+.04},${lng+.04});
+    way["landuse"="industrial"](${lat-.04},${lng-.04},${lat+.04},${lng+.04});
   );out tags;`;
   try{
     const r=await fetch('https://overpass-api.de/api/interpreter',
